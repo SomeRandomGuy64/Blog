@@ -42,7 +42,7 @@ function picker(D,note){const R=list(D),$=id=>document.getElementById(id),root=$
   const boxes=[...pan.querySelectorAll('input')],ok=pan.querySelector('[data-a="ok"]'),sel=()=>boxes.filter(i=>i.checked).map(i=>i.value).sort();
   function upd(){const s=sel(),n=total(s,R);ok.disabled=!s.length;
     $('rgnt').innerHTML=s.length?esc(`${s.length} region${s.length>1?'s':''} · ${n.toLocaleString()} cinema${n===1?'':'s'}`)+
-      (n>WARN?' <span class="rgw">· large selections load slower</span>':''):'<span class="rgw">Pick at least one region.</span>'}
+      (n>WARN?' <span class="rgw">· a big download: it loads slowly and can fail on phones or mobile data</span>':''):'<span class="rgw">Pick at least one region.</span>'}
   function show(v){pan.hidden=!v;btn.setAttribute('aria-expanded',String(v));root.classList.toggle('open',v);
     if(v){const f=boxes.find(i=>!i.disabled);f&&f.focus({preventScroll:true})}}
   const close=()=>{if(pan.hidden)return;boxes.forEach(i=>{i.checked=cur.includes(i.value)});upd();show(false)};   // unapplied changes are dropped
