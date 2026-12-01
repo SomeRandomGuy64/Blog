@@ -1,4 +1,4 @@
-/* Fazon Nexus · Cinema Planner — Listings tab (search, day, format, chains, by film / by cinema).
+/* Fazon Nexus · Cinema Planner — Listings tab (search, day or date range, format, chains, by film / by cinema).
    CINEMA_LISTINGS(D) wires up the listings UI for data D (the API's JSON) and returns the helpers the planner shares. */
 function CINEMA_LISTINGS(D){
 const P=new Set(D.premium||[]), $=id=>document.getElementById(id);
@@ -9,7 +9,7 @@ const dayLong=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short
 const dayName=d=>d>SOON?dayLong(d):new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'});
 const stBadge=st=>st==='Standard'?'':`<span class="b p">${esc(st)}</span>`;
 const tagBadges=x=>stBadge(screenType(x))+otherTags(x).map(t=>`<span class="b o">${esc(t)}</span>`).join('');
-const S={q:'',day:'',fmt:'',view:'film',chains:new Set(D.cinemas.map(c=>c.chain))};
+const S={q:'',day:'',a:'',b:'',fmt:'',view:'film',chains:new Set(D.cinemas.map(c=>c.chain))};   // day 'range' = S.a..S.b inclusive
 // region name of cinema i, only when the data spans several regions ('' otherwise, and with an older API)
 const RN=new Map((Array.isArray(D.regions)?D.regions:[]).map(r=>[r&&r.key,r&&r.name]));
 const multi=new Set(D.cinemas.map(c=>c.region).filter(Boolean)).size>1;
@@ -51,9 +51,16 @@ if(bad.length){const nNew=bad.filter(([c])=>unf(c)).length,nErr=bad.filter(([c])
 const days=[...new Set(D.shows.map(s=>s.t.slice(0,10)))].sort();
 // with a long window the list opens on the next 2 weeks; a search still looks at every date, so a far-off film can be found
 if(days.length&&days[days.length-1]>SOON)S.day='soon';
+const dOpts=DT.months(days).map(([m,ds])=>`<optgroup label="${esc(m)}">`+ds.map(d=>`<option value="${d}">${dayLong(d)}</option>`).join('')+'</optgroup>').join('');
 $('day').innerHTML=(S.day?'<option value="soon">Next 2 weeks</option>':'')+'<option value="">All days</option>'+
-  DT.months(days).map(([m,ds])=>`<optgroup label="${esc(m)}">`+ds.map(d=>`<option value="${d}">${dayLong(d)}</option>`).join('')+'</optgroup>').join('');
+  (days.length>1?'<option value="range">Choose dates…</option>':'')+
+  dOpts;
 $('day').value=S.day;
+// date range: two day lists; the range opens on the first week, and moving one end past the other drags the other along
+$('dfrom').innerHTML=dOpts;$('dto').innerHTML=dOpts;
+S.a=days[0]||'';S.b=days[Math.min(6,days.length-1)]||'';$('dfrom').value=S.a;$('dto').value=S.b;
+$('dfrom').onchange=e=>{S.a=e.target.value;if(S.b<S.a){S.b=S.a;$('dto').value=S.b}render()};
+$('dto').onchange=e=>{S.b=e.target.value;if(S.a>S.b){S.a=S.b;$('dfrom').value=S.a}render()};
 const fc={},sc={};D.shows.forEach(s=>{s.x.forEach(x=>fc[x]=(fc[x]||0)+1);const st=screenType(s.x);sc[st]=(sc[st]||0)+1});
 $('fmt').innerHTML='<option value="">All formats</option><option value="*">Premium screens only</option>'+
   '<optgroup label="Screen type (exact)">'+Object.keys(sc).sort(stCmp).map(x=>`<option value="st:${esc(x)}">${esc(x)} (${sc[x]})</option>`).join('')+'</optgroup>'+
@@ -65,7 +72,7 @@ $('chains').onclick=e=>{const c=e.target.dataset.c;if(!c)return;
   if(!S.chains.size)S.chains=new Set(chains);
   [...$('chains').children].forEach(b=>b.classList.toggle('on',S.chains.has(b.dataset.c)));render()};
 $('q').oninput=e=>{S.q=e.target.value.trim().toLowerCase();render()};
-$('day').onchange=e=>{S.day=e.target.value;render()};
+$('day').onchange=e=>{S.day=e.target.value;$('drng').hidden=S.day!=='range';render()};
 $('fmt').onchange=e=>{S.fmt=e.target.value;render()};
 $('view').onclick=()=>{S.view=S.view==='film'?'cinema':'film';$('view').textContent='View: by '+S.view;render()};
 
@@ -87,7 +94,8 @@ function render(){
   const q=S.q;
   const shows=D.shows.filter(s=>{const c=D.cinemas[s.c];
     if(!S.chains.has(c.chain))return false;
-    if(S.day==='soon'?!q&&s.t.slice(0,10)>SOON:S.day&&s.t.slice(0,10)!==S.day)return false;
+    const d=s.t.slice(0,10);
+    if(S.day==='soon'?!q&&d>SOON:S.day==='range'?d<S.a||d>S.b:S.day&&d!==S.day)return false;
     if(S.fmt==='*'&&screenType(s.x)==='Standard')return false;
     if(S.fmt.startsWith('st:')&&screenType(s.x)!==S.fmt.slice(3))return false;
     if(S.fmt.startsWith('tag:')&&!s.x.includes(S.fmt.slice(4)))return false;
