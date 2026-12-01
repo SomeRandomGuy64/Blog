@@ -1,6 +1,7 @@
 /* Fazon Nexus · Cinema Planner (/cinema/). Everything is scoped under .cinema-app so nothing leaks into the site.
    Colours follow the site theme: dark by default, light under body.light-mode (toggled by the site's theme switch);
-   accent orange #c3540a in dark, green #4caf50 in light. Font, link colours and spacing come from style.css. */
+   accent orange #c3540a in dark, green #4caf50 in light; text in the accent (links) uses --acci, the
+   lighter/darker shade that passes 4.5:1 contrast on the page and cards. Font, link colours and spacing come from style.css. */
 
 /* ---- tokens ---- */
 .cinema-app {
@@ -16,7 +17,7 @@
 }
 .light-mode .cinema-app {
   --card: #fff; --line: rgba(0,0,0,.14); --mute: #666;
-  --acc: #4caf50; --acch: #5cbf60; --acci: #267f29; --accs: rgba(76,175,80,.16);
+  --acc: #4caf50; --acch: #5cbf60; --acci: #237626; --accs: rgba(76,175,80,.16);
   --prem: #267f29; --premb: rgba(76,175,80,.16);
   --tag: #e6e6e6; --time: #ececec; --timeh: #dcdcdc;
   --ok: #2e8b4f; --okb: rgba(46,158,87,.13);
@@ -41,7 +42,7 @@
 /* undo site-wide rules that would otherwise reach inside the app */
 .cinema-app h2, .cinema-app h3 { text-align: left; }
 .cinema-app .meta { color: var(--mute); font-size: 12.5px; opacity: 1; margin-top: 0; }
-.cinema-app a, .cinema-app a:visited { color: var(--acc); text-decoration: none; }
+.cinema-app a, .cinema-app a:visited { color: var(--acci); text-decoration: none; }
 .cinema-app a:hover { text-decoration: underline; }
 .cinema-app a:active { color: var(--acch); }
 .cinema-app ol, .cinema-app ul { margin: 0; }
@@ -94,6 +95,7 @@
 /* ---- listings ---- */
 .cinema-app .bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 10px 0; }
 .cinema-app .bar .in { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cinema-app .drng:not([hidden]) { display: inline-flex; gap: 6px; align-items: center; color: var(--mute); font-size: 13px; }
 /* the site's fixed theme toggle sits in the top-right corner on landscape screens: keep the sticky bar's controls clear of it */
 @media (min-aspect-ratio: 1/1) and (max-width: 1360px) { .cinema-app .bar .in { padding-right: 84px; } }
 .cinema-app input[type=search] { flex: 1 1 220px; min-width: 0; }
@@ -105,7 +107,7 @@
 .cinema-app details.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 10px; overflow: hidden; }
 .cinema-app details.card > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
 .cinema-app details.card > summary::-webkit-details-marker { display: none; }
-.cinema-app details.card > summary:hover .ttl { color: var(--acc); }
+.cinema-app details.card > summary:hover .ttl { color: var(--acci); }
 .cinema-app .ttl { font-weight: 700; font-size: 15px; }
 .cinema-app .ttl a.cl, .cinema-app .ttl a.cl:visited { color: inherit; }
 .cinema-app .b { display: inline-block; font-size: 11px; line-height: 1; padding: 4px 7px; border-radius: 4px; background: var(--tag); color: var(--mute); margin: 0 4px 3px 0; white-space: nowrap; }
@@ -270,13 +272,13 @@
 .cinema-app .ev.home::after{background:var(--mute)}
 .cinema-app .ev.leg{font-size:12.5px;color:var(--mute);padding-top:2px;padding-bottom:2px}
 .cinema-app .ev.leg::after{display:none}
-.cinema-app .ev.leg a,.cinema-app .ev.leg a:visited{color:var(--acc)}
+.cinema-app .ev.leg a,.cinema-app .ev.leg a:visited{color:var(--acci)}
 .cinema-app .ev.film::after{border-color:var(--acc);background:var(--acc)}
 .cinema-app .ev.film{padding-top:6px;padding-bottom:6px}
 .cinema-app .ftm{font-variant-numeric:tabular-nums;font-weight:650;font-size:14px}
 .cinema-app .fti{font-weight:650}
 .cinema-app .fmeta{color:var(--mute);font-size:13px}
-.cinema-app .fmeta a,.cinema-app .fmeta a:visited,.cinema-app .book{color:var(--acc);font-weight:600}
+.cinema-app .fmeta a,.cinema-app .fmeta a:visited,.cinema-app .book{color:var(--acci);font-weight:600}
 .cinema-app .note{font-size:12px;color:var(--warn)}
 .cinema-app .unf{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .cinema-app .unf h3{font-size:14px;margin:0 0 6px;text-align:left}
@@ -294,7 +296,7 @@
 .cinema-app .chip .cn{font-size:11px;opacity:.7;font-variant-numeric:tabular-nums;margin-left:2px}
 .cinema-app .srow input#pkey{flex:1 1 160px;min-width:0;text-transform:none;font-family:ui-monospace,monospace;font-size:13px}
 .cinema-app .khelp{font-size:12px;color:var(--mute);line-height:1.45}
-.cinema-app .khelp a,.cinema-app .khelp a:visited{color:var(--acc)}
+.cinema-app .khelp a,.cinema-app .khelp a:visited{color:var(--acci)}
 
 @media (max-width: 480px) {
   .cinema-app { font-size: 13.5px; }

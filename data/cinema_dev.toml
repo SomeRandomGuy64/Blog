@@ -134,7 +134,7 @@ notes = "Likely possible, but not tested yet. There are 22 UK cinemas, 14 of the
 [[task]]
 priority = "low"
 title = "Add smaller venues with a mixed programme"
-notes = "Wetherby, Ilkley, Phoenix Leicester, Helmsley Arts Centre, Edge Theatre, Otley Courthouse and Pocklington Arts Centre. Each needs its own work, and films are only part of the programme at several of them."
+notes = "Wetherby, Ilkley, Phoenix Leicester, Helmsley Arts Centre, Edge Theatre, Otley Courthouse, Pocklington Arts Centre and Edge Hill Arts Centre (some screenings, such as NT Live, are open to everyone; Free Film Friday is for students). Each needs its own work, and films are only part of the programme at several of them."
 
 [[task]]
 priority = "low"
@@ -154,4 +154,4 @@ notes = "Some of these may already appear, so this needs checking first. The Spa
 [[task]]
 priority = "low"
 title = "Check the remaining requested cinemas"
-notes = "Still to confirm: BFI (blocks automatic access), Palace Malton, Vault Burnley, Block Cinema, Nickel, Royal Sutton Coldfield, Chorley Theatre, and which Electric Palace was meant. Student cinemas at York, Sheffield and Warwick are low priority. Not possible for now: Flix at Treehouse (no public listings), Stoke Film Theatre (not running), Edge Hill (students only) and Millgate (one film a month)."
+notes = "Still to confirm: BFI (blocks automatic access), Palace Malton, Vault Burnley, Block Cinema, Nickel, Royal Sutton Coldfield, Chorley Theatre, and which Electric Palace was meant. Student cinemas at York, Sheffield and Warwick are low priority. Not possible for now: Flix at Treehouse (no public listings), Stoke Film Theatre (not running) and Millgate (one film a month)."
