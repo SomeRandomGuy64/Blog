@@ -114,12 +114,21 @@ function logMel(x) {
 
 // ---------- chunking: cut long audio at the quietest 100 ms between MIN and MAX seconds ----------
 const MIN_CHUNK = 12, MAX_CHUNK = 30;
+// Audio arrives as 16-bit PCM (Int16Array) from stt-decode.js; Float32Array is still accepted.
+function toF32(x) {
+	if (x instanceof Float32Array) return x;
+	const f = new Float32Array(x.length);
+	for (let i = 0; i < x.length; i++) f[i] = x[i] / 32768;
+	return f;
+}
+
 function planChunks(x) {
+	const k = x instanceof Int16Array ? 1 / 32768 : 1;
 	const W = SR / 10, nW = Math.ceil(x.length / W), rms = new Float32Array(nW);
 	for (let i = 0; i < nW; i++) {
 		let s = 0; const a = i * W, b = Math.min(x.length, a + W);
 		for (let j = a; j < b; j++) s += x[j] * x[j];
-		rms[i] = Math.sqrt(s / Math.max(1, b - a));
+		rms[i] = k * Math.sqrt(s / Math.max(1, b - a));
 	}
 	const chunks = [];
 	let start = 0;
@@ -288,7 +297,7 @@ async function run({ audio }) {
 		const c = chunks[i];
 		post({ type: "chunk", index: i, total: chunks.length, at: c.a / SR, dur: audio.length / SR, elapsed: (performance.now() - t0) / 1000 });
 		if (c.silent) continue;
-		const toks = await decodeChunk(audio.subarray(c.a, c.b));
+		const toks = await decodeChunk(toF32(audio.subarray(c.a, c.b)));
 		if (!toks) break;
 		const off = c.a / SR;
 		for (const k of toks) k.time = off + k.t * FRAME_S;
