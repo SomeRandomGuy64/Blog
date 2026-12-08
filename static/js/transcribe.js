@@ -124,24 +124,21 @@
 		player.controls = true; player.preload = "metadata"; player.src = URL.createObjectURL(f);
 		el.media.appendChild(player);
 		player.addEventListener("timeupdate", highlight);
+		const token = ++decodeToken;
 		try {
-			const buf = await f.arrayBuffer();
-			const ctx = new OfflineAudioContext(1, 16000, 16000);
-			const decoded = await ctx.decodeAudioData(buf);
-			audio = await toMono16k(decoded);
+			const pcm = await window.FzSttDecode(f, (p) => {
+				if (token === decodeToken) el.dropText.textContent = `${f.name} · decoding… ${Math.round(p * 100)}%`;
+			});
+			if (token !== decodeToken) return; // another file was chosen meanwhile
+			audio = pcm;
 			el.dropText.textContent = `${f.name} · ${clock(audio.length / 16000)}`;
 		} catch (e) {
-			el.dropText.textContent = `${f.name}: the browser couldn't decode its audio (${e.message || e}). Try an MP3, M4A, WAV or a normal MP4.`;
+			if (token !== decodeToken) return;
+			el.dropText.textContent = `${f.name}: the browser couldn't decode its audio (${e.message || e}). Try an M4A, MP3, WAV or a normal MP4.`;
 		}
 		updateRun();
 	}
-	async function toMono16k(b) {
-		if (b.sampleRate === 16000 && b.numberOfChannels === 1) return b.getChannelData(0).slice();
-		const len = Math.ceil(b.duration * 16000);
-		const ctx = new OfflineAudioContext(1, len, 16000);
-		const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start();
-		return (await ctx.startRendering()).getChannelData(0);
-	}
+	let decodeToken = 0;
 	el.file.addEventListener("change", () => takeFile(el.file.files[0]));
 	["dragenter", "dragover"].forEach(t => el.drop.addEventListener(t, (e) => { e.preventDefault(); el.drop.classList.add("over"); }));
 	["dragleave", "drop"].forEach(t => el.drop.addEventListener(t, () => el.drop.classList.remove("over")));
@@ -156,7 +153,8 @@
 		busy = true; lines = []; el.lines.innerHTML = ""; el.empty.hidden = false; activeLi = null;
 		el.srt.disabled = el.txt.disabled = true; el.stop.hidden = false; updateRun();
 		status("Transcribing…");
-		worker.postMessage({ type: "run", audio: audio.slice() });
+		const copy = audio.slice(); // keep ours for re-runs; hand the worker its own copy without cloning again
+		worker.postMessage({ type: "run", audio: copy }, [copy.buffer]);
 	});
 	el.stop.addEventListener("click", () => { if (worker) worker.postMessage({ type: "cancel" }); });
 
