@@ -241,10 +241,19 @@ async function load({ base, variant, device: want }) {
 	if (want !== "wasm" && self.navigator.gpu) {
 		try {
 			const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
-			if (!adapter) note = "Your browser has WebGPU but found no usable GPU, so it's running on the CPU.";
+			// SwiftShader is Chrome's CPU emulation of a GPU: slower than plain WASM, so treat it as no GPU.
+			const info = adapter && (adapter.info || {});
+			const fake = adapter && (adapter.isFallbackAdapter || info.isFallbackAdapter || /swiftshader/i.test(`${info.vendor} ${info.architecture} ${info.description}`));
+			if (!adapter || fake) {
+				const linux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+				note = "Your browser has WebGPU but didn't find a usable GPU, so it's running on the CPU." + (linux
+					? " On Linux, Chrome/Chromium usually needs three settings in chrome://flags: Unsafe WebGPU Support → Enabled, Vulkan → Enabled, and Choose ANGLE graphics backend → Vulkan. Then relaunch."
+					: "");
+			}
 			else if (v.needs_f16 && !adapter.features.has("shader-f16"))
 				note = "Your GPU/browser doesn't support fp16 in WebGPU, so the Full model is running on the CPU. Pick Quantised to use the GPU: it gives practically the same output.";
 			else {
+				try { ort.env.webgpu.adapter = adapter; } catch (_) { /* older ort: it picks its own */ }
 				enc = await ort.InferenceSession.create(encGraph, {
 					executionProviders: ["webgpu"],
 					externalData: [{ path: v.encoder + ".data", data: encData }],
