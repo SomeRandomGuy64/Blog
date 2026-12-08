@@ -288,13 +288,17 @@ async function load({ base, variant, device: want }) {
 	post({ type: "ready", device, variant, note });
 }
 
-async function run({ audio }) {
+// from (samples): resume point after the page restarted a crashed worker; earlier chunks are skipped.
+let runAt = -1;
+async function run({ audio, from = 0 }) {
 	cancelled = false;
 	const chunks = planChunks(audio);
 	const t0 = performance.now();
 	for (let i = 0; i < chunks.length; i++) {
 		if (cancelled) break;
 		const c = chunks[i];
+		if (c.b <= from) continue;
+		runAt = c.a;
 		post({ type: "chunk", index: i, total: chunks.length, at: c.a / SR, dur: audio.length / SR, elapsed: (performance.now() - t0) / 1000 });
 		if (c.silent) continue;
 		const toks = await decodeChunk(toF32(audio.subarray(c.a, c.b)));
@@ -304,6 +308,7 @@ async function run({ audio }) {
 		const lines = toLines(toks);
 		if (lines.length) post({ type: "segment", lines });
 	}
+	runAt = -1;
 	post({ type: "done", cancelled, elapsed: (performance.now() - t0) / 1000, dur: audio.length / SR });
 }
 
@@ -314,6 +319,8 @@ self.onmessage = async (ev) => {
 		else if (m.type === "run") await run(m);
 		else if (m.type === "cancel") cancelled = true;
 	} catch (e) {
-		post({ type: "error", text: String(e && e.message || e) });
+		// During a run, say where it stopped so the page can restart the worker and resume there.
+		post({ type: "error", text: String(e && e.message || e), during: m.type, at: runAt >= 0 ? runAt : null, device });
+		runAt = -1;
 	}
 };
