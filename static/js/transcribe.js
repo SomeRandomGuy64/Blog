@@ -24,11 +24,14 @@
 			: (h ? `${h}:${p(m)}` : `${m}`) + `:${p(sec)}`;
 	};
 
-	// Sizes from config.json, so the radio buttons can say how big each download is.
+	// Sizes from config.json, so the radio buttons can say how big each download is and the
+	// progress bar knows the whole total from the start.
+	const sizes = {};
 	fetch(BASE + "config.json").then(r => r.json()).then(cfg => {
 		for (const [k, v] of Object.entries(cfg.variants || {})) {
+			if (v.bytes) sizes[k] = v.bytes + (cfg.decoder_bytes || 0);
 			const s = document.querySelector(`[data-size="${k}"]`);
-			if (s && v.bytes) s.textContent = "· " + fmtMB(v.bytes + (cfg.decoder_bytes || 0));
+			if (s && v.bytes) s.textContent = "· " + fmtMB(sizes[k]);
 		}
 	}).catch(() => {});
 
@@ -59,6 +62,7 @@
 			files[m.file] = m;
 			let loaded = 0, total = 0;
 			for (const f of Object.values(files)) { loaded += f.loaded; total += Math.max(f.total, f.loaded); }
+			total = Math.max(total, sizes[variant()] || 0);
 			const allCached = Object.values(files).every(f => f.cached);
 			el.bar.style.width = (total ? 100 * loaded / total : 0).toFixed(1) + "%";
 			el.progText.textContent = allCached ? "Loaded from your browser's cache" : `${m.file} · ${fmtMB(loaded)}${total > loaded ? " / " + fmtMB(total) : ""}`;
