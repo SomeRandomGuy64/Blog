@@ -1,0 +1,72 @@
+/* Japanese Transcriber tool. Site accent colours; one column on standard, two panes on wide. */
+.st { margin-top: 24px; --st-jp: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif; }
+.st-intro p { line-height: 1.6; }
+.st-step { margin: 0 0 26px; }
+.st-h { font-size: 1.05rem; margin: 0 0 10px; text-align: left; }
+
+.st-variants { display: grid; gap: 8px; margin-bottom: 10px; }
+.st-variant {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: baseline; cursor: pointer;
+  border: 1px solid var(--fz-line); border-radius: 8px; padding: 10px 12px;
+}
+.st-variant:has(input:checked) { border-color: var(--fz-accent); background: var(--fz-accent-soft); }
+.st-variant input { grid-row: span 2; accent-color: var(--fz-accent); }
+.st-vname { font-weight: 600; }
+.st-size { font-weight: 400; color: var(--fz-muted); font-size: 0.9rem; }
+.st-vnote { color: var(--fz-muted); font-size: 0.85rem; line-height: 1.4; }
+.st-cpu { display: block; font-size: 0.85rem; color: var(--fz-muted); margin: 0 0 12px; }
+.st-cpu input { accent-color: var(--fz-accent); }
+
+.st-btn {
+  font: 600 0.95rem inherit; font-family: inherit; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+  background: var(--fz-accent-fill); color: #fff; border: 1px solid var(--fz-accent-fill);
+}
+.st-btn:disabled { opacity: 0.45; cursor: default; }
+.st-btn.st-ghost { background: transparent; color: var(--text-color); border-color: var(--fz-line); }
+.st-btn.st-ghost:not(:disabled):hover { border-color: var(--fz-accent); }
+
+.st-prog { margin: 12px 0 0; font-size: 0.85rem; color: var(--fz-muted); }
+.st-bar { height: 6px; border-radius: 3px; background: var(--fz-line); overflow: hidden; margin-bottom: 6px; }
+.st-bar span { display: block; height: 100%; width: 0; background: var(--fz-accent); transition: width 0.15s linear; }
+.st-status { min-height: 1.2em; color: var(--fz-muted); font-size: 0.9rem; margin: 10px 0 0; line-height: 1.45; }
+.st-status.bad { color: var(--fz-bad); }
+
+.st-drop {
+  display: block; border: 1px dashed rgba(127,127,127,0.55); border-radius: 10px; padding: 22px 16px;
+  text-align: center; cursor: pointer; color: var(--fz-muted); font-size: 0.95rem; overflow-wrap: anywhere;
+}
+.st-drop:hover, .st-drop.over { border-color: var(--fz-accent); color: var(--text-color); }
+.st-drop input { display: none; }
+.st-actions { display: flex; gap: 8px; margin: 12px 0; }
+.st-media video, .st-media audio { width: 100%; max-height: 360px; border-radius: 8px; background: #000; }
+.st-media audio { background: none; }
+
+.st-tbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 8px 0 8px; }
+.st-tbar .st-h { margin: 0; }
+.st-meta { color: var(--fz-muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.st-dl { margin-left: auto; display: flex; gap: 6px; }
+.st-dl .st-btn { padding: 4px 10px; font-size: 0.85rem; }
+
+.st-lines { list-style: none; margin: 0; padding: 0; font-family: var(--st-jp); }
+.st-line {
+  display: grid; grid-template-columns: 4.2em 1fr; gap: 10px; padding: 5px 8px; border-radius: 6px; cursor: pointer;
+  line-height: 1.6;
+}
+.st-line:hover { background: var(--fz-accent-soft); }
+.st-line.on { background: var(--fz-accent-soft); box-shadow: inset 3px 0 0 var(--fz-accent); }
+.st-t {
+  font: 0.8rem "JetBrains Mono", monospace; color: var(--fz-muted); background: none; border: 0; padding: 3px 0 0;
+  text-align: left; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.st-x { font-size: 1.05rem; }
+.st-empty { color: var(--fz-muted); font-size: 0.9rem; }
+.st-about { margin-top: 24px; font-size: 0.9rem; color: var(--fz-muted); }
+
+/* Wide: controls left, transcript right, each pane scrolling on its own. */
+.layout-wide .st { margin-top: 0; }
+.layout-wide .st.w-panes { grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); grid-auto-flow: row; }
+.layout-wide .st-side, .layout-wide .st-main { overflow-y: auto; padding: 16px 20px; }
+.layout-wide .st-tbar { position: sticky; top: -16px; background: var(--bg-color); padding: 8px 0; margin-top: -8px; z-index: 2; }
+.layout-wide .st-btn { padding: 4px 12px; font-size: 0.85rem; border-radius: 4px; }
+.layout-wide .st-variant { border-radius: 4px; padding: 6px 10px; }
+.layout-wide .st-line { padding: 2px 6px; border-radius: 3px; }
