@@ -1,0 +1,63 @@
+{{ define "main" }}
+  {{/* In-browser Japanese speech-to-text (js/transcribe.js drives js/stt-worker.js, which runs the
+       ONNX export of the fine-tuned parakeet model with onnxruntime-web). Weights come from Hugging
+       Face; ?model=<base url> points the page at another copy (local testing).
+       Wide: controls and the player in one pane, the transcript beside them. */}}
+  <h1>{{ .Title }}</h1>
+  {{ with .Content }}<div class="st-intro w-hide">{{ . }}</div>{{ end }}
+
+  <div class="st w-panes" id="st">
+    <div class="st-side w-pane">
+      <section class="st-step">
+        <h2 class="st-h">1. Model</h2>
+        <div class="st-variants" id="stVariants" role="radiogroup" aria-label="Model size">
+          <label class="st-variant"><input type="radio" name="stVariant" value="quantised" checked>
+            <span class="st-vname">Quantised <span class="st-size" data-size="quantised"></span></span>
+            <span class="st-vnote">Smaller download, practically the same accuracy. Start here.</span></label>
+          <label class="st-variant"><input type="radio" name="stVariant" value="full">
+            <span class="st-vname">Full <span class="st-size" data-size="full"></span></span>
+            <span class="st-vnote">fp16, the same output as the original model. Needs a GPU with plenty of memory.</span></label>
+        </div>
+        <label class="st-cpu"><input type="checkbox" id="stCpu"> Use the CPU even if WebGPU is available</label>
+        <button type="button" class="st-btn" id="stLoad">Load model</button>
+        <div class="st-prog" id="stProg" hidden><div class="st-bar"><span id="stBar"></span></div><span id="stProgText"></span></div>
+        <p class="st-status" id="stStatus" role="status"></p>
+      </section>
+
+      <section class="st-step">
+        <h2 class="st-h">2. Audio</h2>
+        <label class="st-drop" id="stDrop">
+          <input type="file" id="stFile" accept="audio/*,video/*,.mkv,.webm,.mp4,.m4a,.mp3,.flac,.wav,.ogg,.opus">
+          <span id="stDropText">Drop an audio or video file here, or click to choose one</span>
+        </label>
+        <div class="st-actions">
+          <button type="button" class="st-btn" id="stRun" disabled>Transcribe</button>
+          <button type="button" class="st-btn st-ghost" id="stStop" hidden>Stop</button>
+        </div>
+        <div class="st-media" id="stMedia" hidden></div>
+      </section>
+    </div>
+
+    <div class="st-main w-pane">
+      <div class="st-tbar">
+        <h2 class="st-h">Transcript</h2>
+        <span class="st-meta" id="stMeta"></span>
+        <span class="st-dl">
+          <button type="button" class="st-btn st-ghost" id="stSrt" disabled>Download SRT</button>
+          <button type="button" class="st-btn st-ghost" id="stTxt" disabled>Text</button>
+        </span>
+      </div>
+      <ol class="st-lines" id="stLines" lang="ja"></ol>
+      <p class="st-empty" id="stEmpty">Load the model and choose a file. Lines appear here as they're transcribed; click one to jump to it.</p>
+      {{ with .Content }}<details class="st-about w-only"><summary>About this tool and downloading the model</summary>{{ . }}</details>{{ end }}
+    </div>
+  </div>
+
+  <p class="w-hide" style="text-align:center;margin-top:40px;">
+    <a href="{{ relURL "tools" }}">← Back to Tools</a>
+  </p>
+
+  <link rel="stylesheet" href="{{ relURL "css/transcribe.css" }}">
+  <script>window.FZ_STT_WORKER = {{ relURL "js/stt-worker.js" }};</script>
+  <script src="{{ relURL "js/transcribe.js" }}"></script>
+{{ end }}
