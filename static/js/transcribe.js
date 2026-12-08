@@ -54,8 +54,29 @@
 		status("Downloading the model. It's saved in your browser afterwards, so this only happens once.");
 		if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 		startWorker();
+		resume = null; recoveries = 0;
 		worker.postMessage({ type: "load", base: BASE, variant: variant(), device: el.cpu.checked ? "wasm" : "webgpu" });
 	});
+
+	// A WebGPU failure mid-run (seen when a video started playing on the same GPU) leaves the worker's
+	// GPU device unusable. Start a fresh worker (the model comes from the browser cache) and carry on
+	// from the chunk that failed, keeping the lines so far; the second time, fall back to the CPU.
+	let resume = null, recoveries = 0;
+	function recover(m) {
+		recoveries++;
+		const cpu = el.cpu.checked || recoveries > 1 || m.device !== "webgpu";
+		resume = m.at;
+		status(`The ${m.device === "webgpu" ? "GPU" : "model"} hit an error at ${clock(m.at / 16000)}, so it's restarting` +
+			`${cpu && m.device === "webgpu" ? " on the CPU" : ""} and carrying on from there…`);
+		worker.terminate();
+		ready = false; files = {};
+		startWorker();
+		worker.postMessage({ type: "load", base: BASE, variant: variant(), device: cpu ? "wasm" : "webgpu" });
+	}
+	function sendRun(from) {
+		const copy = audio.slice(); // keep ours for re-runs; hand the worker its own copy without cloning again
+		worker.postMessage({ type: "run", audio: copy, from }, [copy.buffer]);
+	}
 
 	function onMsg(m) {
 		if (m.type === "progress") {
@@ -68,6 +89,10 @@
 			el.progText.textContent = allCached ? "Loaded from your browser's cache" : `${m.file} · ${fmtMB(loaded)}${total > loaded ? " / " + fmtMB(total) : ""}`;
 		} else if (m.type === "status") {
 			status(m.text);
+		} else if (m.type === "ready" && resume !== null) {
+			ready = true; el.prog.hidden = true;
+			const from = resume; resume = null;
+			if (busy && audio) { status("Transcribing…" + (m.device === "webgpu" ? "" : " (on the CPU now)")); sendRun(from); }
 		} else if (m.type === "ready") {
 			ready = true; el.load.disabled = false; el.load.textContent = "Reload model"; el.prog.hidden = true;
 			status(m.device === "webgpu" ? "Ready, running on your GPU (WebGPU)."
@@ -75,16 +100,21 @@
 			updateRun();
 		} else if (m.type === "chunk") {
 			const pct = m.dur ? Math.min(100, 100 * m.at / m.dur) : 0;
-			const speed = m.elapsed > 1 && m.at > 0 ? ` · ${(m.at / m.elapsed).toFixed(1)}× realtime` : "";
+			const el2 = (performance.now() - runT0) / 1000;
+			const speed = el2 > 1 && m.at > 0 ? ` · ${(m.at / el2).toFixed(1)}× realtime` : "";
 			el.meta.textContent = `${clock(m.at)} / ${clock(m.dur)} (${pct.toFixed(0)}%)${speed}`;
 		} else if (m.type === "segment") {
 			for (const l of m.lines) addLine(l);
 		} else if (m.type === "done") {
 			busy = false; el.stop.hidden = true; updateRun();
-			const speed = m.elapsed > 0 ? ` in ${clock(m.elapsed)} (${(m.dur / m.elapsed).toFixed(1)}× realtime)` : "";
+			const took = (performance.now() - runT0) / 1000;
+			const speed = took > 0 ? ` in ${clock(took)} (${(m.dur / took).toFixed(1)}× realtime)` : "";
 			el.meta.textContent = `${lines.length} lines${speed}${m.cancelled ? " · stopped" : ""}`;
 			status(m.cancelled ? "Stopped." : "Done.");
+		} else if (m.type === "error" && m.during === "run" && busy && m.at !== null && recoveries < 2 && !stopping) {
+			recover(m);
 		} else if (m.type === "error") {
+			if (resume !== null && busy) resume = null; // a restart itself failed
 			busy = false; el.stop.hidden = true;
 			status("Something went wrong: " + m.text, true);
 			if (!ready) resetLoad(); else updateRun();
@@ -153,10 +183,19 @@
 		busy = true; lines = []; el.lines.innerHTML = ""; el.empty.hidden = false; activeLi = null;
 		el.srt.disabled = el.txt.disabled = true; el.stop.hidden = false; updateRun();
 		status("Transcribing…");
-		const copy = audio.slice(); // keep ours for re-runs; hand the worker its own copy without cloning again
-		worker.postMessage({ type: "run", audio: copy }, [copy.buffer]);
+		runT0 = performance.now(); recoveries = 0; stopping = false;
+		sendRun(0);
 	});
-	el.stop.addEventListener("click", () => { if (worker) worker.postMessage({ type: "cancel" }); });
+	let runT0 = 0, stopping = false;
+	el.stop.addEventListener("click", () => {
+		stopping = true;
+		if (resume !== null) { // mid-restart: nothing is running, so finish here
+			resume = null; busy = false; el.stop.hidden = true; updateRun();
+			el.meta.textContent = `${lines.length} lines · stopped`; status("Stopped.");
+			return;
+		}
+		if (worker) worker.postMessage({ type: "cancel" });
+	});
 
 	function highlight() {
 		const t = player.currentTime;
