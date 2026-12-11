@@ -95,6 +95,7 @@ func main() {
 	if ctx.Err() != nil {
 		fatal(ctx.Err())
 	}
+	addExtended(ctx, cinemas, results, from, *timeout)
 	failed := 0
 	for _, r := range results {
 		if r.Error != "" {

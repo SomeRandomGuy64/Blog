@@ -25,6 +25,8 @@ type Cinema struct {
 	// Location, for the travel matrix, and its region.All key.
 	Lat, Lng float64
 	Region   string
+	// Extend, on a relay cinema, fetches chosen films past the relay's DefaultDays window.
+	Extend *Extension
 }
 
 // window is the last date to scrape c for: a relay cinema never goes past DefaultDays, whatever a
