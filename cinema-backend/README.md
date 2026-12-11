@@ -25,6 +25,11 @@ The window is 56 days for cinemas the server scrapes (`scrape.ServerDays`). Rela
 requests from the home connection. Odeon, Curzon and Vue cost one request per cinema per day; so do Indy and
 Pictureville, which `scrape.DailyTo` holds at 16 days too. A new per-day fetcher should do the same.
 
+The one exception is `registry.extensions`: a relay cinema listed there also gets chosen films past day 16
+(`scrape.Extension`, e.g. Dune at Vue Printworks). `cinema-relay` fetches those extra days once a day, keeps only
+the matching films, caches them in `~/.cache/cinema-relay/extended/`, and adds them to every upload of that cinema.
+It stops after 2 days in a row without the film, so the cost is about one request per day of the film's published run.
+
 ```
 cmd/cinemad        server: scrape loop + HTTP API
 cmd/cinema-relay   home PC: scrape relay cinemas, upload

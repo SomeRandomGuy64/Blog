@@ -26,6 +26,14 @@ var relayChains = map[string]bool{"Odeon": true, "Cineworld": true, "Vue": true,
 // relayCinemas are the independents that block it too (taposapp sites, Cottage Road).
 var relayCinemas = map[string]bool{"Plaza Cinema Skipton": true, "Picture House Keighley": true, "Rex Cinema Elland": true, "Cottage Road Cinema": true}
 
+// extensions are the relay cinemas that also get chosen films beyond the 16-day relay window.
+// cinema-relay fetches those extra days once a day and keeps only the matching films, so each
+// one costs about one request per extra day per day from the home connection.
+var extensions = map[string]*scrape.Extension{
+	// Feedback ae12fa42 (Dec 2026): 70mm Dune: Part Three runs well past 16 days.
+	"Vue Manchester Printworks": {Films: []string{"dune"}},
+}
+
 //go:embed chains.json
 var chainsJSON []byte
 
@@ -42,7 +50,7 @@ func build() []scrape.Cinema {
 	var cs []scrape.Cinema
 	for _, e := range f.Cinemas {
 		cs = append(cs, scrape.Cinema{Name: e.Name, Chain: e.Chain, URL: e.URL, Relay: relayChains[e.Chain],
-			Fetch: chainFetcher(e), Lat: e.Lat, Lng: e.Lng, Region: e.Region})
+			Fetch: chainFetcher(e), Lat: e.Lat, Lng: e.Lng, Region: e.Region, Extend: extensions[e.Name]})
 	}
 	add := func(name, chain, url string, relay bool, f scrape.Fetcher) {
 		p := Places[name] // registry_test guarantees every independent is located
