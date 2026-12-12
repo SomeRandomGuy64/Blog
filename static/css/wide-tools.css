@@ -363,6 +363,13 @@
 .layout-wide .hg-src { display: flex; align-items: baseline; gap: 8px; font-size: var(--w-fs-sm); font-weight: 400; }
 .layout-wide .hg-src small { display: inline; font-size: var(--w-fs-xs); white-space: nowrap; }
 .layout-wide .hg td.hg-t { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layout-wide .hg-form { margin: 8px 0 12px; padding: 12px; border-radius: 6px; font-size: var(--w-fs); }
+.layout-wide .hg-form-h { font-size: var(--w-fs); }
+.layout-wide .hg-f { font-size: var(--w-fs-sm); }
+.layout-wide .hg-f .fz-input { height: var(--w-ctl); padding: 0 8px; }
+.layout-wide .hg-form-btns .fz-btn { height: var(--w-ctl); padding: 0 12px; font-size: var(--w-fs); }
+.layout-wide .hg-ed-btns .fz-btn { height: var(--w-ctl-sm); padding: 0 8px; font-size: var(--w-fs-sm); }
+.layout-wide .hg-edit-btn[aria-pressed="true"] { border-color: var(--fz-accent); color: var(--fz-accent); }
 .layout-wide .hg-t a, .layout-wide .hg-t a:visited, .layout-wide .light-mode .hg-t a, .layout-wide .light-mode .hg-t a:visited { font-size: 15px; color: var(--text-color); }
 .layout-wide .hg-t a:hover { color: var(--fz-accent); }
 .layout-wide .hg-ro { display: inline; margin-left: 12px; font-size: var(--w-fs-sm); }
