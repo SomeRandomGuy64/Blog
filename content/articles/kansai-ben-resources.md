@@ -10,7 +10,6 @@ I've been collecting content for immersing in Kansai-ben (関西弁), and I figu
 
 ## YouTube channels
 
-- [樋口楓 / Higuchi Kaede](https://www.youtube.com/@HiguchiKaede)
 - [ヒカル / Hikaru](https://www.youtube.com/@hikaruYouTube)
 - [Mumei](https://www.youtube.com/@Mumeixxx)
 - [HANAKIN](https://www.youtube.com/@HANAKIN)
@@ -27,6 +26,32 @@ I've been collecting content for immersing in Kansai-ben (関西弁), and I figu
 - [かまいたち](https://www.youtube.com/@kamaitachi.channel)
 - [やまうち界隈](https://www.youtube.com/@やまうち界隈)
 - [osakataro](https://www.youtube.com/@osakataro)
+- [Android Walking](https://www.youtube.com/@android_): sticks to polite Japanese, but with a Keihan pitch accent
+
+## VTubers
+
+- [樋口楓 / Higuchi Kaede](https://www.youtube.com/@HiguchiKaede)
+- [綺々羅々ヴィヴィ / Kikirara Vivi](https://www.youtube.com/@KikiraraVivi)
+- [椎名唯華 / Shiina Yuika](https://www.youtube.com/@ShiinaYuika)
+- [笹木咲 / Sasaki Saku](https://www.youtube.com/@SasakiSaku)
+- [先斗寧 / Ponto Nei](https://www.youtube.com/@PontoNei)
+
+## Motovlogs
+
+- [元教官ﾗｲﾀﾞｰおりきちゃんねる / Oriki](https://www.youtube.com/@user-orikichannel)
+- [リボンちゃんの独り言 / Ribbon-chan](https://www.youtube.com/@re_re_ribbon)
+- [HMD Channel](https://www.youtube.com/@hmd-bikemagazine)
+
+## Anime
+
+Some anime with Kansai-ben in part or throughout. Thanks to Elena for the recommendations. I haven't checked these by ear yet, so I can't say how close the pitch accent is to real Kansai speech.
+
+- あずまんが大王 / *Azumanga Daioh*: one of the main characters is nicknamed "Osaka"
+- 火垂るの墓 / *Hotaru no Haka* (Grave of the Fireflies): set in Kobe at the end of WWII, and the whole film is in Kansai-ben
+- AIR (2005 TV series): particularly the character Haruko
+- カードキャプターさくら / *Cardcaptor Sakura*: Kero, one of the main characters
+- アベノ橋魔法☆商店街 / *Abenobashi Mahō☆Shōtengai* (Magical Shopping Arcade Abenobashi): the main characters are from Osaka
+- 日本三國 / *Nippon Sangoku*: suggested by Snoop Dogg in the dojo, with a warning that it's very difficult even with primed listening
 
 ## Downloadable resources
 
