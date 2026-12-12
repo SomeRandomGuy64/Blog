@@ -52,6 +52,7 @@ Some anime with Kansai-ben in part or throughout. Thanks to Elena for the recomm
 - カードキャプターさくら / *Cardcaptor Sakura*: Kero, one of the main characters
 - アベノ橋魔法☆商店街 / *Abenobashi Mahō☆Shōtengai* (Magical Shopping Arcade Abenobashi): the main characters are from Osaka
 - 日本三國 / *Nippon Sangoku*: suggested by Snoop Dogg in the dojo, with a warning that it's very difficult even with primed listening
+- ラブ★コン / *Lovely★Complex*: set in Osaka; suggested by Matt
 
 ## Downloadable resources
 
