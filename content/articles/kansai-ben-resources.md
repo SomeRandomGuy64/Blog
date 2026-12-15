@@ -35,6 +35,7 @@ I've been collecting content for immersing in Kansai-ben (関西弁), and I figu
 - [椎名唯華 / Shiina Yuika](https://www.youtube.com/@ShiinaYuika)
 - [笹木咲 / Sasaki Saku](https://www.youtube.com/@SasakiSaku)
 - [先斗寧 / Ponto Nei](https://www.youtube.com/@PontoNei)
+- [魔使マオ / Matsukai Mao](https://www.youtube.com/@MatsukaiMao)
 
 ## Motovlogs
 
