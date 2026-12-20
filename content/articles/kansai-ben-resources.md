@@ -30,6 +30,12 @@ I've been collecting content for immersing in Kansai-ben (関西弁), and I figu
 
 ## VTubers
 
+### Male
+
+- [緋八マナ / Hibachi Mana](https://www.youtube.com/@HibachiMana)
+
+### Female
+
 - [樋口楓 / Higuchi Kaede](https://www.youtube.com/@HiguchiKaede)
 - [綺々羅々ヴィヴィ / Kikirara Vivi](https://www.youtube.com/@KikiraraVivi)
 - [椎名唯華 / Shiina Yuika](https://www.youtube.com/@ShiinaYuika)
