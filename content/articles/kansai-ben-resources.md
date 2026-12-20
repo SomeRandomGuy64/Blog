@@ -30,12 +30,18 @@ I've been collecting content for immersing in Kansai-ben (関西弁), and I figu
 
 ## VTubers
 
+### Female
+
 - [樋口楓 / Higuchi Kaede](https://www.youtube.com/@HiguchiKaede)
 - [綺々羅々ヴィヴィ / Kikirara Vivi](https://www.youtube.com/@KikiraraVivi)
 - [椎名唯華 / Shiina Yuika](https://www.youtube.com/@ShiinaYuika)
 - [笹木咲 / Sasaki Saku](https://www.youtube.com/@SasakiSaku)
 - [先斗寧 / Ponto Nei](https://www.youtube.com/@PontoNei)
 - [魔使マオ / Matsukai Mao](https://www.youtube.com/@MatsukaiMao)
+
+### Male
+
+- [緋八マナ / Hibachi Mana](https://www.youtube.com/@HibachiMana)
 
 ## Motovlogs
 
