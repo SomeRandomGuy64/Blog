@@ -389,6 +389,8 @@
 .cinema-app .fbx { color: var(--err); }
 .cinema-app .fbrbox { margin: 8px 0 0 14px; display: flex; flex-direction: column; gap: 6px; }
 .cinema-app .fbrtext { width: 100%; resize: vertical; min-height: 70px; line-height: 1.45; }
+.cinema-app .fbrname { max-width: 260px; }
+.cinema-app .fbrep.fbvis { border-left-color: var(--line); }
 .cinema-app .fbh .fbx { margin-left: auto; font-size: 11.5px; padding: 1px 8px; }
 
 /* ---- region picker (header): a compact button opening a checkbox list of regions ---- */

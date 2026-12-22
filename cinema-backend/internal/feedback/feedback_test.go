@@ -126,3 +126,58 @@ func TestReplies(t *testing.T) {
 		t.Errorf("after reopen: %+v", got)
 	}
 }
+
+func TestVisitorReplies(t *testing.T) {
+	defer func(n, r int) { Limit, ReplyLimit = n, r }(Limit, ReplyLimit)
+	Limit, ReplyLimit = 1, 2
+	dir := t.TempDir()
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 22, 23, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	it, _, err := s.Add("", "a question")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := s.AddVisitorReply(it.ID, "", "me too"); !errors.Is(err, ErrNoThread) {
+		t.Fatalf("before owner replied: %v", err)
+	}
+	if _, _, ok, _ := s.AddVisitorReply("nope", "", "hi"); ok {
+		t.Error("missing comment reported found")
+	}
+	s.AddReply(it.ID, "Faizan", "answer")
+	if _, _, _, err := s.AddVisitorReply(it.ID, "", strings.Repeat("あ", MaxChars+1)); !errors.Is(err, ErrVisitorLong) {
+		t.Errorf("long: %v", err)
+	}
+	for i := 0; i < ReplyLimit; i++ {
+		r, st, ok, err := s.AddVisitorReply(it.ID, "Viv", "thanks")
+		if !ok || err != nil || !r.Visitor || st.ReplyUsed != i+1 || st.Used != 1 {
+			t.Fatalf("visitor reply %d: %v %v %+v", i, ok, err, st)
+		}
+	}
+	// Posts quota is full, reply quota is full: each is reported on its own.
+	if _, _, _, err := s.AddVisitorReply(it.ID, "", "again"); !errors.Is(err, ErrReplyQuota) {
+		t.Errorf("over reply quota: %v", err)
+	}
+	if _, _, err := s.Add("", "post"); !errors.Is(err, ErrQuota) {
+		t.Errorf("post quota: %v", err)
+	}
+	// Owner replies still work with the reply quota full.
+	if _, ok, err := s.AddReply(it.ID, "Faizan", "more"); !ok || err != nil {
+		t.Errorf("owner reply with quota full: %v %v", ok, err)
+	}
+	// Deleting doesn't refund; persists; resets at 00:00 UTC.
+	reps := s.Status().Items[0].Replies
+	s.DeleteReply(it.ID, reps[1].ID)
+	s2, _ := Open(dir)
+	s2.Now = func() time.Time { return now }
+	if st := s2.Status(); st.ReplyUsed != ReplyLimit || st.ReplyRemaining != 0 || len(st.Items[0].Replies) != 3 {
+		t.Fatalf("reopen: %+v", st)
+	}
+	now = now.Add(2 * time.Hour)
+	if _, st, _, err := s2.AddVisitorReply(it.ID, "", "new day"); err != nil || st.ReplyRemaining != ReplyLimit-1 {
+		t.Fatalf("next day: %v %+v", err, st)
+	}
+}

@@ -92,9 +92,15 @@ func (s *server) feedbackOwner(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// feedbackReplyPost adds an owner reply to a comment; it needs the ingest token and doesn't use the daily quota.
+// feedbackReplyPost adds a reply to a comment. With an Authorization header it is an owner reply:
+// the ingest token must be right, and no quota is used. Without one it is a visitor reply: only in a
+// thread the owner has already replied in, and it takes one of the day's reply slots (not post slots).
 func (s *server) feedbackReplyPost(w http.ResponseWriter, r *http.Request) {
 	s.cors(w, r)
+	if r.Header.Get("Authorization") == "" {
+		s.feedbackVisitorReply(w, r)
+		return
+	}
 	if !s.authorized(w, r) {
 		return
 	}
@@ -121,7 +127,36 @@ func (s *server) feedbackReplyPost(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// feedbackReplyDelete removes an owner reply; it needs the ingest token.
+func (s *server) feedbackVisitorReply(w http.ResponseWriter, r *http.Request) {
+	var in feedbackIn
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxFeedbackBody)).Decode(&in); err != nil {
+		writeFeedback(w, http.StatusBadRequest, feedbackReply{Status: s.feedback.Status(), Error: "couldn't read the reply (is it over 1000 characters?)"})
+		return
+	}
+	if in.Website != "" {
+		writeFeedback(w, http.StatusBadRequest, feedbackReply{Status: s.feedback.Status(), Error: "rejected"})
+		return
+	}
+	rep, st, found, err := s.feedback.AddVisitorReply(r.PathValue("id"), in.Name, in.Text)
+	switch {
+	case !found:
+		writeFeedback(w, http.StatusNotFound, feedbackReply{Status: st, Error: "no such feedback"})
+	case errors.Is(err, feedback.ErrReplyQuota):
+		writeFeedback(w, http.StatusTooManyRequests, feedbackReply{Status: st, Error: err.Error()})
+	case errors.Is(err, feedback.ErrNoThread):
+		writeFeedback(w, http.StatusForbidden, feedbackReply{Status: st, Error: err.Error()})
+	case errors.Is(err, feedback.ErrEmpty), errors.Is(err, feedback.ErrVisitorLong), errors.Is(err, feedback.ErrName):
+		writeFeedback(w, http.StatusBadRequest, feedbackReply{Status: st, Error: err.Error()})
+	case err != nil:
+		slog.Error("feedback visitor reply", "err", err)
+		writeFeedback(w, http.StatusInternalServerError, feedbackReply{Status: st, Error: "couldn't save the reply"})
+	default:
+		slog.Info("feedback visitor reply", "id", r.PathValue("id"), "reply", rep.ID, "reply_used", st.ReplyUsed)
+		writeFeedback(w, http.StatusCreated, feedbackReply{Status: st, Reply: &rep})
+	}
+}
+
+// feedbackReplyDelete removes a reply (owner's or visitor's); it needs the ingest token.
 func (s *server) feedbackReplyDelete(w http.ResponseWriter, r *http.Request) {
 	s.cors(w, r)
 	if !s.authorized(w, r) {

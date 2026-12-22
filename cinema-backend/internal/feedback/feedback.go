@@ -1,6 +1,8 @@
 // Package feedback keeps the planner's public, login-free feedback comments. Posting is capped
 // by a single quota shared by everyone (Limit per UTC day), so the list stays small and is
-// kept in one JSON file. The site owner can reply to a comment; replies don't use the quota.
+// kept in one JSON file. The site owner can reply to a comment; owner replies don't use any quota.
+// Once the owner has replied to a comment, visitors can reply in that thread too, capped by a
+// second shared quota (ReplyLimit per UTC day) that is separate from the posts quota.
 package feedback
 
 import (
@@ -22,6 +24,10 @@ import (
 // 0 closes posting.
 var Limit = 5
 
+// ReplyLimit is the visitor replies per UTC day, across everyone, counted apart from Limit.
+// cinemad sets it from $CINEMAD_REPLY_LIMIT; 0 closes visitor replies.
+var ReplyLimit = 5
+
 const (
 	MaxChars = 1000 // per post, in Unicode code points
 	MaxName  = 40   // optional display name, in code points
@@ -30,11 +36,14 @@ const (
 )
 
 var (
-	ErrEmpty   = errors.New("feedback is empty")
-	ErrTooLong = errors.New("feedback is longer than 1000 characters")
-	ErrName    = errors.New("name is longer than 40 characters")
-	ErrQuota   = errors.New("today's feedback limit has been reached")
-	ErrReply   = errors.New("reply is longer than 2000 characters")
+	ErrEmpty       = errors.New("feedback is empty")
+	ErrTooLong     = errors.New("feedback is longer than 1000 characters")
+	ErrName        = errors.New("name is longer than 40 characters")
+	ErrQuota       = errors.New("today's feedback limit has been reached")
+	ErrReply       = errors.New("reply is longer than 2000 characters")
+	ErrVisitorLong = errors.New("reply is longer than 1000 characters")
+	ErrReplyQuota  = errors.New("today's reply limit has been reached")
+	ErrNoThread    = errors.New("you can only reply once the site owner has replied to this post")
 )
 
 // Item is one posted comment.
@@ -46,30 +55,37 @@ type Item struct {
 	Replies []Reply   `json:"replies,omitempty"` // oldest first
 }
 
-// Reply is the site owner's answer to a comment.
+// Reply is an answer in a comment's thread: the site owner's, or a visitor's (Visitor true).
 type Reply struct {
 	ID      string    `json:"id"`
-	Name    string    `json:"name"`
+	Name    string    `json:"name"` // "" = anonymous visitor
 	Text    string    `json:"text"`
 	Created time.Time `json:"created"`
+	Visitor bool      `json:"visitor,omitempty"` // false = site owner (all replies before visitor replies existed)
 }
 
 // Status is the public view: every comment (newest first) plus today's quota.
 type Status struct {
-	Items     []Item    `json:"items"`
-	Limit     int       `json:"limit"`
-	Used      int       `json:"used"`
-	Remaining int       `json:"remaining"`
-	MaxChars  int       `json:"max_chars"`
-	MaxName   int       `json:"max_name"`
-	ResetsAt  time.Time `json:"resets_at"` // next 00:00 UTC
-	Now       time.Time `json:"now"`       // server clock, so the page can count down without trusting the viewer's
+	Items          []Item    `json:"items"`
+	Limit          int       `json:"limit"`
+	Used           int       `json:"used"`
+	Remaining      int       `json:"remaining"`
+	MaxChars       int       `json:"max_chars"`
+	MaxName        int       `json:"max_name"`
+	ReplyLimit     int       `json:"reply_limit"` // visitor replies per day, separate from posts
+	ReplyUsed      int       `json:"reply_used"`
+	ReplyRemaining int       `json:"reply_remaining"`
+	MaxReplyChars  int       `json:"max_reply_chars"` // per visitor reply
+	ResetsAt       time.Time `json:"resets_at"`       // next 00:00 UTC, for both quotas
+	Now            time.Time `json:"now"`             // server clock, so the page can count down without trusting the viewer's
 }
 
 type state struct {
-	Day   string `json:"day"`  // UTC day that Used counts
-	Used  int    `json:"used"` // posts made that day (deleting one doesn't give the slot back)
-	Items []Item `json:"items"`
+	Day       string `json:"day"`                  // UTC day that Used counts
+	Used      int    `json:"used"`                 // posts made that day (deleting one doesn't give the slot back)
+	ReplyDay  string `json:"reply_day,omitempty"`  // UTC day that ReplyUsed counts
+	ReplyUsed int    `json:"reply_used,omitempty"` // visitor replies made that day (deletes don't refund)
+	Items     []Item `json:"items"`
 }
 
 // Store is the feedback file plus its in-memory copy.
@@ -111,12 +127,17 @@ func (s *Store) status(now time.Time) Status {
 	if s.st.Day == now.Format(dayFmt) {
 		used = s.st.Used
 	}
+	rused := 0
+	if s.st.ReplyDay == now.Format(dayFmt) {
+		rused = s.st.ReplyUsed
+	}
 	items := make([]Item, len(s.st.Items))
 	for i, it := range s.st.Items {
 		items[len(items)-1-i] = it
 	}
 	y, m, d := now.Date()
 	return Status{Items: items, Limit: Limit, Used: used, Remaining: max(0, Limit-used), MaxChars: MaxChars, MaxName: MaxName,
+		ReplyLimit: ReplyLimit, ReplyUsed: rused, ReplyRemaining: max(0, ReplyLimit-rused), MaxReplyChars: MaxChars,
 		ResetsAt: time.Date(y, m, d+1, 0, 0, 0, 0, time.UTC), Now: now.Truncate(time.Second)}
 }
 
@@ -199,6 +220,47 @@ func (s *Store) AddReply(id, name, text string) (Reply, bool, error) {
 	}
 	s.st = next
 	return r, true, nil
+}
+
+// AddVisitorReply attaches a visitor's reply to comment id, taking one of today's reply slots
+// (never a post slot). The owner must already have replied in that thread. It reports whether
+// the comment existed.
+func (s *Store) AddVisitorReply(id, name, text string) (Reply, Status, bool, error) {
+	name, text = clean(name, false), clean(text, true)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.Now().UTC()
+	switch {
+	case text == "":
+		return Reply{}, s.status(now), true, ErrEmpty
+	case utf8.RuneCountInString(text) > MaxChars:
+		return Reply{}, s.status(now), true, ErrVisitorLong
+	case utf8.RuneCountInString(name) > MaxName:
+		return Reply{}, s.status(now), true, ErrName
+	}
+	i := slices.IndexFunc(s.st.Items, func(it Item) bool { return it.ID == id })
+	if i < 0 {
+		return Reply{}, s.status(now), false, nil
+	}
+	if !slices.ContainsFunc(s.st.Items[i].Replies, func(r Reply) bool { return !r.Visitor }) {
+		return Reply{}, s.status(now), true, ErrNoThread
+	}
+	next := s.st
+	if day := now.Format(dayFmt); next.ReplyDay != day {
+		next.ReplyDay, next.ReplyUsed = day, 0
+	}
+	if next.ReplyUsed >= ReplyLimit {
+		return Reply{}, s.status(now), true, ErrReplyQuota
+	}
+	r := Reply{ID: newID(), Name: name, Text: text, Created: now.Truncate(time.Second), Visitor: true}
+	next.ReplyUsed++
+	next.Items = slices.Clone(s.st.Items)
+	next.Items[i].Replies = append(slices.Clip(next.Items[i].Replies), r)
+	if err := s.write(next); err != nil {
+		return Reply{}, s.status(now), true, err
+	}
+	s.st = next
+	return r, s.status(now), true, nil
 }
 
 // DeleteReply removes reply rid from comment id. It reports whether that reply existed.
