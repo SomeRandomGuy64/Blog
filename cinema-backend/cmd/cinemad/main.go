@@ -89,6 +89,7 @@ func parseConfig() config {
 	flag.Int64Var(&c.maxBody, "max-body", int64(envInt("CINEMAD_MAX_BODY", 16<<20)), "max ingest body bytes, after decompression ($CINEMAD_MAX_BODY)")
 	flag.IntVar(&c.days, "days", envInt("CINEMAD_DAYS", scrape.ServerDays), "days scraped and served, from today; relay cinemas stay at their shorter window ($CINEMAD_DAYS)")
 	flag.IntVar(&feedback.Limit, "feedback-limit", envInt("CINEMAD_FEEDBACK_LIMIT", feedback.Limit), "public feedback posts per UTC day, across everyone; 0 closes posting ($CINEMAD_FEEDBACK_LIMIT)")
+	flag.IntVar(&feedback.ReplyLimit, "reply-limit", envInt("CINEMAD_REPLY_LIMIT", feedback.ReplyLimit), "visitor replies per UTC day, across everyone, separate from posts; 0 closes visitor replies ($CINEMAD_REPLY_LIMIT)")
 	flag.Func("regions", "comma-separated default regions, always hot ($CINEMAD_REGIONS; default "+strings.Join(region.Default, ",")+")", func(v string) error {
 		r, err := parseRegions(v)
 		c.regions = r

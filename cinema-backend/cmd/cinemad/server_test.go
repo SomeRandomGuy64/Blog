@@ -364,7 +364,9 @@ func TestFeedback(t *testing.T) {
 	}
 	reply := func(token, path, body string) (int, map[string]any) {
 		req, _ := http.NewRequest(http.MethodPost, ts.URL+"/v1/feedback/"+path+"/replies", strings.NewReader(body))
-		req.Header.Set("Authorization", "Bearer "+token)
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
 		req.Header.Set("Origin", "https://fazon.nexus")
 		res, err := http.DefaultClient.Do(req)
 		if err != nil {
@@ -392,6 +394,16 @@ func TestFeedback(t *testing.T) {
 		t.Errorf("reply body: %v", r)
 	}
 	rid := out["reply"].(map[string]any)["id"].(string)
+	// Visitor replies: no Authorization header, separate quota, only in threads the owner answered.
+	if c, out := reply("", id, `{"name":"Viv","text":"follow-up"}`); c != 201 || out["reply"].(map[string]any)["visitor"] != true || out["reply_used"] != 1.0 || out["used"] != float64(feedback.Limit) {
+		t.Errorf("visitor reply: %d %v", c, out)
+	}
+	if c, _ := reply("", id, `{"text":"x","website":"spam"}`); c != 400 {
+		t.Errorf("visitor honeypot: %d", c)
+	}
+	if c, _ := reply("", "missing", `{"text":"hi"}`); c != 404 {
+		t.Errorf("visitor reply to missing: %d", c)
+	}
 	req, _ = http.NewRequest(http.MethodOptions, ts.URL+"/v1/feedback/"+id+"/replies", nil)
 	req.Header.Set("Origin", "https://fazon.nexus")
 	res, _ = http.DefaultClient.Do(req)
