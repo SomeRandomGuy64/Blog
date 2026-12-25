@@ -71,3 +71,10 @@ enableRobotsTXT = true
     # hidden until js/fazon-api.js confirms the owner account
     [menu.main.params]
       ownerOnly = true
+  [[menu.main]]
+    name = "Mana"
+    pageRef = "/mana"
+    weight = 23
+    # hidden until js/fazon-api.js confirms the owner account
+    [menu.main.params]
+      ownerOnly = true

@@ -1,14 +1,18 @@
-// /higuchi/ (layouts/higuchi/section.html): the private zatsudan + members watch list. Everything
+// /higuchi/ and /mana/ (layouts/higuchi/section.html): the private zatsudan + members watch lists,
+// one per page; data-list on #hg says which. Everything
 // on the page comes from the API, which only answers for the owner account; ticks are saved to
 // the account, so they follow you between browsers. The counters follow the Show filter.
 // "Edit list" adds a form to add or edit a video and a remove button on each row; the same rows
 // can be changed with SQL on the server (fazond sql, see the backend README).
-// Needs js/fazon-api.js. API: GET /v1/higuchi/videos, POST /v1/higuchi/videos/{id}/watched {watched},
-// POST /v1/higuchi/videos (add), POST /v1/higuchi/videos/{id} (edit), DELETE /v1/higuchi/videos/{id}.
+// Needs js/fazon-api.js. API, with {list} = higuchi or mana: GET /v1/{list}/videos,
+// POST /v1/{list}/videos/{id}/watched {watched}, POST /v1/{list}/videos (add),
+// POST /v1/{list}/videos/{id} (edit), DELETE /v1/{list}/videos/{id}.
 (function () {
   "use strict";
   var F = window.Fazon, el = F && F.el, root = document.getElementById("hg");
   if (!F || !root) return;
+  var LIST = root.dataset.list, API = "/v1/" + LIST + "/videos";
+  var MENGEN = LIST === "higuchi";   // her members titles are "mengenYYYYMMDD", which the editor can read
 
   function msg() {
     root.textContent = "";
@@ -49,7 +53,7 @@
   F.me().then(function (m) {
     if (m.offline) return msg("Couldn't reach the server. Try again in a moment.");
     if (!m.user) return msg(el("a", { href: F.loginHref(), text: "Log in" }), " to see this page.");
-    F.api("/v1/higuchi/videos").then(init, function (e) {
+    F.api(API).then(init, function (e) {
       if (e.status === 403) msg(el("b", { text: "Not allowed." }));
       else msg(e.message);
     });
@@ -91,7 +95,7 @@
 
     // ---- editor: shown with "Edit list"; adds/edits/removes videos, then reloads the list ----
     function reload(note) {
-      return F.api("/v1/higuchi/videos", { cache: "reload" }).then(function (d) {
+      return F.api(API, { cache: "reload" }).then(function (d) {
         data.videos = d.videos;
         data.watched = d.watched;
         init(data);
@@ -119,12 +123,13 @@
       var fRo = el("input", { class: "fz-input", name: "ro", maxlength: "300", autocomplete: "off" });
       var fSrc = el("select", { class: "fz-input", name: "src" },
         el("option", { value: "m", text: "Members" }), el("option", { value: "z", text: "Zatsudan" }));
+      if (!MENGEN) fSrc.value = "z";
       var tags = {};
       videos.forEach(function (v) { if (v.tag) tags[v.tag] = 1; });
       var tagList = el.apply(null, ["datalist", { id: "hg-tags" }].concat(Object.keys(tags).sort().map(function (t) {
         return el("option", { value: t });
       })));
-      var fTag = el("input", { class: "fz-input", name: "tag", list: "hg-tags", maxlength: "60", autocomplete: "off", placeholder: "zatsudan" });
+      var fTag = el("input", { class: "fz-input", name: "tag", list: "hg-tags", maxlength: "60", autocomplete: "off", placeholder: MENGEN ? "zatsudan" : "asakatsu" });
       var save = el("button", { type: "submit", class: "fz-btn primary", text: editing ? "Save" : "Add video" });
       var cancel = editing ? el("button", { type: "button", class: "fz-btn", text: "Cancel" }) : null;
       fNote = el("p", { class: "hg-f-note", role: "status" });
@@ -137,7 +142,7 @@
       // A members title like "mengen20261212【…】" fills in the rest while those fields are empty.
       fTitle.addEventListener("input", function () {
         var m = /^mengen(\d{4})(\d{2})(\d{2})/i.exec(fTitle.value.trim());
-        if (!m || editing) return;
+        if (!MENGEN || !m || editing) return;
         if (!fDate.value) fDate.value = m[1] + "-" + m[2] + "-" + m[3];
         if (!fRo.value) fRo.value = "Mengen" + m[1] + m[2] + m[3];
         if (!fTag.value) fTag.value = "zatsudan";
@@ -147,12 +152,12 @@
         el("h2", { class: "hg-form-h", text: editing ? "Edit " + editing.id : "Add a video" }),
         el("div", { class: "hg-form-grid" },
           field("YouTube link or id", fId, editing ? "Can't change; remove and add again instead" : null),
-          field("Title", fTitle, editing ? null : "A mengenYYYYMMDD title fills in the rest"),
+          field("Title", fTitle, editing || !MENGEN ? null : "A mengenYYYYMMDD title fills in the rest"),
           field("Romanized title", fRo, "Optional"),
           field("Date (JST)", fDate),
           field("Length", fLen, "h:mm:ss, or blank while live"),
           field("Type", fSrc),
-          field("Tag", fTag, "Optional: zatsudan, apex, nijikou…")),
+          field("Tag", fTag, MENGEN ? "Optional: zatsudan, apex, nijikou…" : "Optional: asakatsu, apex, game…")),
         tagList,
         el("div", { class: "hg-form-btns" }, save, cancel, fNote));
       if (cancel) cancel.addEventListener("click", function () { ui.editing = ""; init(data); });
@@ -162,8 +167,8 @@
         if (isNaN(dur)) { fNote.textContent = "Length: use h:mm:ss, like 2:14:17."; fLen.focus(); return; }
         var v = { date: fDate.value, dur: dur, title: fTitle.value, ro: fRo.value, src: fSrc.value, tag: fTag.value };
         var req = editing
-          ? F.api("/v1/higuchi/videos/" + encodeURIComponent(editing.id), { method: "POST", body: v })
-          : F.api("/v1/higuchi/videos", { method: "POST", body: Object.assign({ id: fId.value }, v) });
+          ? F.api(API + "/" + encodeURIComponent(editing.id), { method: "POST", body: v })
+          : F.api(API, { method: "POST", body: Object.assign({ id: fId.value }, v) });
         save.disabled = true;
         fNote.textContent = "Saving…";
         req.then(function (got) {
@@ -188,7 +193,7 @@
       rm.addEventListener("click", function () {
         if (!window.confirm("Remove “" + v.title + "” from the list?" + (watched.has(v.id) ? " Its watched tick goes too." : ""))) return;
         rm.disabled = true;
-        F.api("/v1/higuchi/videos/" + encodeURIComponent(v.id), { method: "DELETE" }).then(function () {
+        F.api(API + "/" + encodeURIComponent(v.id), { method: "DELETE" }).then(function () {
           if (ui.editing === v.id) ui.editing = "";
           return reload("Removed " + v.title + ".");
         }).catch(function (e) {
@@ -240,7 +245,7 @@
         var on = v.box.checked;
         err.textContent = "";
         mark(v, on);
-        F.api("/v1/higuchi/videos/" + encodeURIComponent(v.id) + "/watched", { method: "POST", body: { watched: on } })
+        F.api(API + "/" + encodeURIComponent(v.id) + "/watched", { method: "POST", body: { watched: on } })
           .catch(function (e) {
             mark(v, !on);
             err.textContent = "Not saved: " + e.message;
