@@ -21,6 +21,7 @@
         </div>
         <div class="mr-row" id="mrSpeakers" role="group" aria-label="Speaker"></div>
         <p class="mr-note" id="mrPickNote">Choose women or men to see the speakers.</p>
+        <label class="mr-check" id="mrHideWrap" hidden><input type="checkbox" id="mrHide"> Hide the ones I've done</label>
         <ol class="mr-list" id="mrList" hidden></ol>
       </section>
 
@@ -65,6 +66,8 @@
             <button type="button" class="mr-btn mr-big mr-recbtn" id="mrRec">Record</button>
             <button type="button" class="mr-btn mr-clips" id="mrPrev">Previous</button>
             <button type="button" class="mr-btn mr-clips" id="mrNext">Next</button>
+            <button type="button" class="mr-btn" id="mrDone" aria-pressed="false" hidden>Mark as done</button>
+            <a class="mr-note" id="mrDoneLogin" hidden>Log in to mark clips as done</a>
           </div>
           <div class="mr-row">
             <label class="mr-range">Gap between repeats <input type="range" id="mrGap" min="0" max="10" step="0.1"></label>

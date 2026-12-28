@@ -35,6 +35,7 @@ Only what you give the site or what it needs to work:
 - **Clip reports:** if you report a clip in the Mirroring & Chorusing tool, which clip it was, what
   you wrote and when, with your account unless you're logged out or choose to send it anonymously.
   Moderators and admins can read them. Your recordings and audio files never leave your browser.
+- **Clips you've done:** the clips you mark as done in that tool, and when. Only you can see them.
 - **API keys:** if you create any, their name, permission (read or read & write), a short prefix
   and when they were created and last used. The keys themselves are stored only as a one-way
   fingerprint (hash), so nobody can read them back.
@@ -108,7 +109,7 @@ device:
 - `kyotsu-layout` and `kyotsu-pause`: Kyōtsu trainer settings;
 - `kyotsu-test-speaker`, `kyotsu-test` and `kyotsu-test-…`: the Kyōtsu test page's speaker and
   the items you flagged;
-- `fz-mirroring` and `fz-clip-report-anon`: the Mirroring & Chorusing tool's gap, volumes, chosen
+- `fz-mirroring` and `fz-clip-report-anon`: the Mirroring & Chorusing tool's gap, volumes, whether done clips are hidden, chosen
   microphone and measured delay, and whether you report clips anonymously;
 - `nendai-birthyear`: the birth year you entered in the Nendai tool.
 

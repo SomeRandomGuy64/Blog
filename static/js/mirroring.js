@@ -18,7 +18,7 @@
 
   // ---- saved settings ----
   var KEY = "fz-mirroring";
-  var set = { gap: 1, volC: 1, volV: 1, split: false, swap: false, latency: null, mic: "" };
+  var set = { gap: 1, volC: 1, volV: 1, split: false, swap: false, hideDone: false, latency: null, mic: "" };
   try { Object.assign(set, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* defaults */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) { /* storage blocked */ } }
 
@@ -66,7 +66,7 @@
     document.querySelectorAll(".mr-clips").forEach(function (b) { b.hidden = !clip; });
     $("mrDl").hidden = !clip; $("mrReportBtn").hidden = !clip;
     if (clip) { $("mrDl").href = s.url; $("mrDl").download = s.name + ".mp3"; }
-    closeReport(); say("mrStatus", ""); say("mrMsg", "");
+    closeReport(); say("mrStatus", ""); say("mrMsg", ""); paintDone();
     paintEdit(); paintTime(); drawWave();
     play();
   }
@@ -104,17 +104,17 @@
   function pickSpeaker(s) {
     speaker = s;
     press("#mrSpeakers button", function (b) { return b.dataset.speaker === s.id; });
-    var note = $("mrPickNote"); note.textContent = s.clips.length + " clips, from ";
-    note.appendChild(el("a", { href: s.link, target: "_blank", rel: "noopener", text: s.name + "'s YouTube channel" }));
+    var note = $("mrPickNote"); note.textContent = "";
+    note.append(el("span", { id: "mrCount" }), " from ", el("a", { href: s.link, target: "_blank", rel: "noopener", text: s.name + "'s YouTube channel" }));
     var list = $("mrList"); list.textContent = "";
     s.clips.forEach(function (c, i) {
       list.appendChild(el("li", null,
         el("button", { type: "button", onclick: function () { pickClip(s, i); } },
-          el("span", { class: "n", text: i + 1 }), el("span", { lang: "ja", text: c[0] }), el("span", { class: "r", text: c[1] })),
+          el("span", { class: "n", text: i + 1 }), el("span", { lang: "ja", text: c[0] }), el("span", { class: "r", text: c[1] }), el("span", { class: "d" })),
         el("a", { href: clipUrl(s, i), download: clipName(s, i) + ".mp3", "aria-label": "Download clip " + (i + 1) }, dlIcon())));
     });
     list.hidden = false; list.scrollTop = 0;
-    markClip();
+    markClip(); paintDone();
   }
   function markClip(scroll) {
     var on = src && src.clip && speaker && src.clip.s === speaker ? src.clip.i : -1;
@@ -124,7 +124,7 @@
   }
   function pickClip(s, i) {
     if (busy()) return;
-    var id = s.id + "-" + pad3(i + 1), seq = ++loadSeq, c = s.clips[i], url = clipUrl(s, i);
+    var id = clipId(s, i), seq = ++loadSeq, c = s.clips[i], url = clipUrl(s, i);
     audio();
     if (!cache[id]) {
       cache[id] = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -139,8 +139,37 @@
   }
   function step(d) {
     if (!src || !src.clip) return;
-    var s = src.clip.s;
-    pickClip(s, (src.clip.i + d + s.clips.length) % s.clips.length);
+    var s = src.clip.s, n = s.clips.length, i = src.clip.i, k = 0;
+    do i = (i + d + n) % n; while (++k < n && set.hideDone && done[clipId(s, i)]);
+    pickClip(s, i);
+  }
+
+  // ---- done: the clips a logged-in user has ticked off, kept in their account ----
+  var done = {};   // clip id → true
+  function clipId(s, i) { return s.id + "-" + pad3(i + 1); }
+  function paintDone() {
+    var user = me && me.user, on = src && src.clip, isDone = on && done[on.id];
+    $("mrDone").hidden = !on || !user; $("mrDoneLogin").hidden = !on || !me || !!user;
+    $("mrDone").setAttribute("aria-pressed", String(!!isDone)); $("mrDone").textContent = isDone ? "Done ✓" : "Mark as done";
+    if (!speaker) return;
+    var n = 0;
+    $("mrList").querySelectorAll("li").forEach(function (li, i) {
+      var id = clipId(speaker, i), d = !!done[id]; if (d) n++;
+      li.classList.toggle("done", d); li.querySelector(".d").textContent = d ? "Done" : "";
+      li.hidden = d && set.hideDone && !(on && on.id === id);
+    });
+    $("mrCount").textContent = user && n ? n + " of " + speaker.clips.length + " clips done," : speaker.clips.length + " clips,";
+    $("mrHideWrap").hidden = !user || !n;
+  }
+  function toggleDone() {
+    var c = src && src.clip; if (!c || !me || !me.user) return;
+    var id = c.id, want = !done[id], b = $("mrDone");
+    if (b.disabled) return;
+    b.disabled = true; mark(want); say("mrMsg", "");
+    F.api("/v1/clips/done", { method: "POST", body: { clip: id, done: want } }).catch(function (e) {
+      mark(!want); say("mrMsg", "Couldn't save that: " + e.message, true);
+    }).then(function () { b.disabled = false; });
+    function mark(v) { if (v) done[id] = true; else delete done[id]; paintDone(); }
   }
 
   // ---- your own file ----
@@ -777,7 +806,9 @@
   }
   function toReport() { paintReports(); var n = $("report-" + hashId()); if (n) n.scrollIntoView({ block: "center" }); }
   F.me().then(function (m) {
-    me = m; paintWho();
+    me = m; paintWho(); paintDone();
+    if (m.user) F.api("/v1/clips/done").then(function (d) { d.clips.forEach(function (c) { done[c.clip] = true; }); paintDone(); },
+      function (e) { say("mrStatus", "Couldn't load the clips you've done: " + e.message, true); });
     if (!F.isStaff(m.user)) return;
     $("mrReports").hidden = false;
     loadReports().then(toReport);
@@ -810,6 +841,8 @@
   on("mrPlay", "click", togglePlay); on("mrRec", "click", toggleRec); on("mrListen", "click", toggleListen);
   on("mrPrev", "click", function () { step(-1); }); on("mrNext", "click", function () { step(1); });
   on("mrTimeReset", "click", resetTime);
+  on("mrDone", "click", toggleDone); $("mrDoneLogin").href = F.loginHref();
+  $("mrHide").checked = set.hideDone; on("mrHide", "change", function () { set.hideDone = this.checked; save(); paintDone(); });
 
   function gap(v, from) {
     if (!isFinite(v)) return;
@@ -864,6 +897,7 @@
     FazonWide.key("l", "Listen back or stop", toggleListen);
     FazonWide.key("n", "Next clip", function () { step(1); });
     FazonWide.key("b", "Previous clip", function () { step(-1); });
+    FazonWide.key("d", "Mark the clip as done or not done", toggleDone);
   }
   gap(set.gap); paintLat(); paintEdit();
 })();
