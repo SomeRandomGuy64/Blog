@@ -249,7 +249,7 @@
   function startedReps() { return repBase + plays.filter(function (p) { return !p.counted && p.at <= ctx.currentTime && (p.counted = true); }).length; }
   function countReps() { repBase = startedReps(); return reps + repBase; }
   function paintPlay() {
-    var b = $("mrPlay"); b.textContent = playing ? "Stop" : "Play";
+    var b = $("mrPlay"); b.textContent = playing ? "Stop" : "Play"; b.classList.toggle("on", playing);
   }
   function paintTime() {
     $("mrTime").textContent = mmss(played + (playing ? ctx.currentTime - runFrom : 0));
@@ -551,9 +551,12 @@
   function relisten() { if (listen) { var p = listenPos(); startListen(p); } }
   function paintTake() {
     if (!take) return;
-    $("mrListen").textContent = listen ? "Stop" : "Listen back";
+    $("mrListen").textContent = listen ? "Stop" : "Listen back"; $("mrListen").classList.toggle("on", !!listen);
     $("mrDur").textContent = "of " + mmss(take.buf.duration);
-    $("mrSwap").hidden = !set.split || take.isYt; $("mrSwap").textContent = set.swap ? "You left, clip right" : "Clip left, you right";
+    var L = $("mrEarL"), R = $("mrEarR"), sw = $("mrSwap"); sw.hidden = !set.split || take.isYt;
+    L.textContent = set.swap ? "You" : "Clip"; R.textContent = set.swap ? "Clip" : "You";
+    L.classList.toggle("you", set.swap); R.classList.toggle("you", !set.swap);
+    sw.title = "Swap ears"; sw.setAttribute("aria-label", "Swap ears. Now " + (set.swap ? "you're in the left ear and the clip is in the right" : "the clip is in the left ear and you're in the right"));
     $("mrSplit").disabled = take.isYt; $("mrSplit").checked = set.split && !take.isYt;
     $("mrDlMix").disabled = take.isYt; $("mrDlMix").title = take.isYt ? "YouTube's sound can't be saved from here" : "";
     drawMix();

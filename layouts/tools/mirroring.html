@@ -62,7 +62,7 @@
           <canvas class="mr-wave" id="mrWave" height="110" role="img" aria-label="The clip's waveform. Drag across it to select a part, or type the times below."></canvas>
 
           <div class="mr-row">
-            <button type="button" class="mr-btn primary mr-big" id="mrPlay">Play</button>
+            <button type="button" class="mr-btn primary mr-big mr-playbtn" id="mrPlay">Play</button>
             <button type="button" class="mr-btn mr-big mr-recbtn" id="mrRec">Record</button>
             <button type="button" class="mr-btn mr-clips" id="mrPrev">Previous</button>
             <button type="button" class="mr-btn mr-clips" id="mrNext">Next</button>
@@ -111,10 +111,14 @@
           <canvas class="mr-wave" id="mrMix" height="150" role="img" aria-label="The clip above your recording on one timeline. Click to jump, drag your recording to move it."></canvas>
           <input type="range" class="mr-scroll" id="mrScroll" min="0" max="1" step="0.001" value="0" aria-label="Scroll the timeline">
           <div class="mr-row">
-            <button type="button" class="mr-btn primary mr-big" id="mrListen">Listen back</button>
+            <button type="button" class="mr-btn primary mr-big mr-playbtn" id="mrListen">Listen back</button>
             <label class="mr-check"><input type="checkbox" id="mrWith" checked> With the clip</label>
             <label class="mr-check"><input type="checkbox" id="mrSplit"> One in each ear</label>
-            <button type="button" class="mr-btn" id="mrSwap">Clip left, you right</button>
+            <button type="button" class="mr-btn mr-ears" id="mrSwap">
+              <span class="ear">L</span><b id="mrEarL"></b>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h18M17 12l4 4-4 4M21 16H3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              <b id="mrEarR"></b><span class="ear">R</span>
+            </button>
           </div>
           <div class="mr-row">
             <label class="mr-range">Clip volume <input type="range" id="mrVolC" min="0" max="2" step="0.05"></label>
