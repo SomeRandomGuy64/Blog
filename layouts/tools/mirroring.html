@@ -1,0 +1,157 @@
+{{ define "main" }}
+  {{/* Mirroring / chorusing (js/mirroring.js). The clips are static/mirroring/<speaker>/NNN.mp3,
+       listed in static/mirroring/clips.json; to add a speaker, add a folder and an entry there.
+       Clip reports go to the API (/v1/clips/reports) and are listed at the bottom for staff.
+       Wide: choosing a clip in the left pane, working with it in the right one. */}}
+  <h1>{{ .Title }}</h1>
+  {{ with .Content }}<div class="w-hide">{{ . }}</div>{{ end }}
+
+  <div class="mr w-panes" id="mr" data-clips="{{ relURL "mirroring/" }}" data-worklet="{{ relURL "js/mirroring-recorder.js" }}">
+    <div class="mr-pick w-pane">
+      <div class="mr-tabs" role="group" aria-label="Where the audio comes from">
+        <button type="button" class="mr-btn" data-tab="clips" aria-pressed="true">Clips</button>
+        <button type="button" class="mr-btn" data-tab="yt" aria-pressed="false">YouTube</button>
+        <button type="button" class="mr-btn" data-tab="file" aria-pressed="false">Your audio</button>
+      </div>
+
+      <section data-panel="clips">
+        <div class="mr-row" id="mrGroups" role="group" aria-label="Women or men">
+          <button type="button" class="mr-btn" data-group="women" aria-pressed="false">Women</button>
+          <button type="button" class="mr-btn" data-group="men" aria-pressed="false">Men</button>
+        </div>
+        <div class="mr-row" id="mrSpeakers" role="group" aria-label="Speaker"></div>
+        <p class="mr-note" id="mrPickNote">Choose women or men to see the speakers.</p>
+        <ol class="mr-list" id="mrList" hidden></ol>
+      </section>
+
+      <form data-panel="yt" id="mrYtForm" hidden>
+        <label>YouTube link <input type="text" inputmode="url" id="mrYtUrl" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…"></label>
+        <div class="mr-row">
+          <label>Start <input type="text" id="mrYtStart" autocomplete="off" placeholder="1:23.5"></label>
+          <label>End <input type="text" id="mrYtEnd" autocomplete="off" placeholder="1:26"></label>
+        </div>
+        <div class="mr-row"><button type="submit" class="mr-btn primary">Load and repeat</button></div>
+        <p class="mr-note">Times can be 1:23.5 or plain seconds. The video plays from YouTube, so it can't be cut, downloaded or
+          put in one ear here, and it repeats less precisely than a clip or a file.</p>
+      </form>
+
+      <section data-panel="file" hidden>
+        <label class="mr-drop" id="mrDrop">
+          <input type="file" id="mrFile" accept="audio/*,video/mp4,video/webm,.m4a,.mp3,.flac,.wav,.ogg,.opus">
+          <span>Choose an audio file, or drop one here</span>
+        </label>
+        <p class="mr-note">It opens in your browser and isn't uploaded anywhere.</p>
+      </section>
+      <p class="mr-status" id="mrStatus" role="status"></p>
+    </div>
+
+    <div class="mr-work w-pane">
+      <p class="mr-note mr-empty" id="mrEmpty">Nothing loaded yet. Pick a clip, a video or a file to start.</p>
+
+      <div id="mrWork" hidden>
+        <section class="mr-sec" aria-labelledby="mrTitle">
+          <div class="mr-head">
+            <div>
+              <h2 id="mrTitle"></h2>
+              <p class="mr-note" id="mrSub"></p>
+            </div>
+            <div class="mr-clock"><b id="mrTime" role="timer" aria-label="Time spent playing">0:00</b><span id="mrReps">0 repeats</span></div>
+          </div>
+          <div class="mr-yt" id="mrYt" hidden></div>
+          <canvas class="mr-wave" id="mrWave" height="110" role="img" aria-label="The clip's waveform. Drag across it to select a part, or type the times below."></canvas>
+
+          <div class="mr-row">
+            <button type="button" class="mr-btn primary mr-big" id="mrPlay">Play</button>
+            <button type="button" class="mr-btn mr-big mr-recbtn" id="mrRec">Record</button>
+            <button type="button" class="mr-btn mr-clips" id="mrPrev">Previous</button>
+            <button type="button" class="mr-btn mr-clips" id="mrNext">Next</button>
+          </div>
+          <div class="mr-row">
+            <label class="mr-range">Gap between repeats <input type="range" id="mrGap" min="0" max="10" step="0.1"></label>
+            <label class="mr-num"><input type="number" id="mrGapN" min="0" max="60" step="0.1" aria-label="Gap in seconds"> s</label>
+            <button type="button" class="mr-btn" id="mrTimeReset">Reset timer</button>
+          </div>
+          <p class="mr-status" id="mrMsg" role="status"></p>
+
+          <div class="mr-row mr-foot">
+            <a class="mr-btn" id="mrDl" download>Download clip</a>
+            <button type="button" class="mr-btn" id="mrDlEdit" hidden>Download edited clip</button>
+            <button type="button" class="mr-btn" id="mrReportBtn" aria-expanded="false" aria-controls="mrReport">Report a problem</button>
+          </div>
+          <form class="mr-report" id="mrReport" hidden>
+            <label for="mrRepBody">What's wrong with this clip?</label>
+            <textarea id="mrRepBody" rows="3" maxlength="1000" placeholder="For example: another word is caught at the end, or the text doesn't match."></textarea>
+            <label class="mr-check" id="mrRepAnonWrap" hidden><input type="checkbox" id="mrRepAnon"> Send anonymously</label>
+            <div class="mr-row"><button type="submit" class="mr-btn primary" id="mrRepSend" disabled>Send report</button>
+              <span class="mr-note" id="mrRepNote" role="status"></span></div>
+          </form>
+
+          <details class="mr-cut" id="mrCut">
+            <summary>Cut the clip</summary>
+            <p class="mr-note">Drag across the waveform above to select a part, or type its times.</p>
+            <div class="mr-row">
+              <label class="mr-num">From <input type="number" id="mrSelA" min="0" step="0.01"> s</label>
+              <label class="mr-num">to <input type="number" id="mrSelB" min="0" step="0.01"> s</label>
+              <button type="button" class="mr-btn" id="mrSelPlay">Hear it</button>
+            </div>
+            <div class="mr-row">
+              <button type="button" class="mr-btn" id="mrCutOut">Cut it out</button>
+              <button type="button" class="mr-btn" id="mrKeep">Keep only this</button>
+              <button type="button" class="mr-btn" id="mrUndo">Undo</button>
+              <button type="button" class="mr-btn" id="mrReset">Back to the original</button>
+            </div>
+          </details>
+        </section>
+
+        <section class="mr-sec" id="mrTake" aria-labelledby="mrTakeH" hidden>
+          <div class="mr-head"><h2 id="mrTakeH">Your recording</h2><div class="mr-clock"><b id="mrPos">0:00</b><span id="mrDur"></span></div></div>
+          <canvas class="mr-wave" id="mrMix" height="150" role="img" aria-label="The clip above your recording on one timeline. Click to jump, drag your recording to move it."></canvas>
+          <input type="range" class="mr-scroll" id="mrScroll" min="0" max="1" step="0.001" value="0" aria-label="Scroll the timeline">
+          <div class="mr-row">
+            <button type="button" class="mr-btn primary mr-big" id="mrListen">Listen back</button>
+            <label class="mr-check"><input type="checkbox" id="mrWith" checked> With the clip</label>
+            <label class="mr-check"><input type="checkbox" id="mrSplit"> One in each ear</label>
+            <button type="button" class="mr-btn" id="mrSwap">Clip left, you right</button>
+          </div>
+          <div class="mr-row">
+            <label class="mr-range">Clip volume <input type="range" id="mrVolC" min="0" max="2" step="0.05"></label>
+            <label class="mr-range">Your volume <input type="range" id="mrVolV" min="0" max="4" step="0.05"></label>
+          </div>
+          <div class="mr-row">
+            <label class="mr-range">Move your recording <input type="range" id="mrNudge" min="-3000" max="3000" step="5"></label>
+            <label class="mr-num"><input type="number" id="mrNudgeN" min="-3000" max="3000" step="5" aria-label="Move your recording, in milliseconds"> ms</label>
+            <button type="button" class="mr-btn" id="mrNudge0">Reset</button>
+          </div>
+          <p class="mr-note">Minus moves you earlier, plus later. You can also drag your recording on the timeline.</p>
+          <div class="mr-row">
+            <button type="button" class="mr-btn" id="mrDlMe">Download my recording</button>
+            <button type="button" class="mr-btn" id="mrDlMix">Download it over the clip</button>
+          </div>
+          <p class="mr-status" id="mrTakeMsg" role="status"></p>
+        </section>
+      </div>
+
+      <details class="mr-cut" id="mrSetup">
+        <summary>Microphone and delay</summary>
+        <label id="mrMicWrap" hidden>Microphone <select id="mrMic"></select></label>
+        <p class="mr-note" id="mrLatNote"></p>
+        <p class="mr-note">For an exact figure, hold one side of your headphones against the mic and press Measure. It plays five clicks.</p>
+        <div class="mr-row">
+          <button type="button" class="mr-btn" id="mrMeasure">Measure the delay</button>
+          <button type="button" class="mr-btn" id="mrLatAuto" hidden>Go back to the estimate</button>
+        </div>
+        <p class="mr-status" id="mrLatMsg" role="status"></p>
+      </details>
+
+      <section class="mr-sec" id="mrReports" hidden>
+        <div class="mr-head"><h2>Clip reports</h2><label class="mr-check"><input type="checkbox" id="mrRepAll"> Show resolved</label></div>
+        <div id="mrRepList"></div>
+      </section>
+    </div>
+  </div>
+
+  <p class="w-hide" style="text-align:center;margin-top:40px;"><a href="{{ relURL "tools" }}">← Back to Tools</a></p>
+
+  <link rel="stylesheet" href="{{ relURL "css/mirroring.css" }}">
+  <script src="{{ relURL "js/mirroring.js" }}"></script>
+{{ end }}
