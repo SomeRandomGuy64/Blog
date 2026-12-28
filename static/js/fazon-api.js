@@ -316,9 +316,9 @@
 
   // ---- header: Log in / Log out nav links + notifications bell (next to the theme toggle) ----
   var VERB = { reply: "replied to your comment on", like: "liked your comment on", comment: "commented on", page_like: "liked your article",
-    kyotsu_report: "reported a Kyōtsu label on" };
-  // who a notification is from; a Kyōtsu label report may be anonymous (no actor)
-  function actorName(n) { return (n.actor && n.actor.name) || (n.kind === "kyotsu_report" ? "Anonymous" : "Someone"); }
+    kyotsu_report: "reported a Kyōtsu label on", clip_report: "reported a problem with clip" };
+  // who a notification is from; a Kyōtsu label or clip report may be anonymous (no actor)
+  function actorName(n) { return (n.actor && n.actor.name) || (/_report$/.test(n.kind) ? "Anonymous" : "Someone"); }
   var unreadListeners = [];
   function setUnread(n) {
     n = Math.max(0, n | 0);
@@ -338,7 +338,8 @@
   }
 
   // where a notification points: "/articles/x/#comment-12" (an article like: just "/articles/x/";
-  // a Kyōtsu label report: "/kyotsu/test/#report-5", the report on the Sequential Clip Review)
+  // a Kyōtsu label report: "/kyotsu/test/#report-5", the report on the Sequential Clip Review;
+  // a clip report: "/tools/mirroring/#report-5")
   function notifHref(n) {
     var p = safePath(n.page || "") || "/";
     return p + (n.comment_id ? "#comment-" + (n.comment_id | 0) : n.report_id ? "#report-" + (n.report_id | 0) : "");

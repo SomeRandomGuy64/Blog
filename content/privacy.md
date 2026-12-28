@@ -3,7 +3,7 @@ title = "Privacy"
 description = "What Fazon Nexus stores about you, who can see it, where it lives, and how to download or delete it."
 +++
 
-*Last updated: 11 October 2026.*
+*Last updated: 28 December 2026.*
 
 Fazon Nexus is a personal site run by one person (Faizan). You can read everything on it without
 an account. An account lets you comment, like articles and comments, log your immersion on Track
@@ -32,6 +32,10 @@ Only what you give the site or what it needs to work:
   Coverage tool (and haven't turned tracking off there), when you started, how long the video was
   actually playing, and the YouTube video's ID. The playing time is added to Active immersion on
   your Track. Your Anki collection and subtitle files never leave your browser.
+- **Clip reports:** if you report a clip in the Mirroring & Chorusing tool, which clip it was, what
+  you wrote and when, with your account unless you're logged out or choose to send it anonymously.
+  Moderators and admins can read them. Your recordings and audio files never leave your browser.
+- **Clips you've done:** the clips you mark as done in that tool, and when. Only you can see them.
 - **API keys:** if you create any, their name, permission (read or read & write), a short prefix
   and when they were created and last used. The keys themselves are stored only as a one-way
   fingerprint (hash), so nobody can read them back.
@@ -86,6 +90,8 @@ accounts.
   **Hetzner** in **Helsinki, Finland**.
 - **Login and sign-up emails** are sent through **Resend**, which receives your email address and
   the email's contents (the one-time link).
+- **YouTube videos** you open in a tool play in YouTube's own player, so Google receives your IP
+  address and which video you're watching.
 
 ## Cookies and browser storage
 
@@ -103,6 +109,8 @@ device:
 - `kyotsu-layout` and `kyotsu-pause`: Kyōtsu trainer settings;
 - `kyotsu-test-speaker`, `kyotsu-test` and `kyotsu-test-…`: the Kyōtsu test page's speaker and
   the items you flagged;
+- `fz-mirroring` and `fz-clip-report-anon`: the Mirroring & Chorusing tool's gap, volumes, whether done clips are hidden, chosen
+  microphone and measured delay, and whether you report clips anonymously;
 - `nendai-birthyear`: the birth year you entered in the Nendai tool.
 
 ## How long it's kept
