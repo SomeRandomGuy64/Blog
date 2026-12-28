@@ -112,7 +112,7 @@
 .layout-wide .fz-panel { border-radius: 6px; font-size: var(--w-fs); }
 
 .layout-wide .fz-layout-seg.site-layout {
-    order: 4; position: static; margin-top: 8px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 0;
+    order: 4; position: static; margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 0;
     border: 1px solid var(--fz-line); border-radius: var(--w-r); overflow: hidden;
 }
 .layout-wide .fz-layout-seg button { height: 22px; padding: 0; border: 0; border-radius: 0; font-size: var(--w-fs-xs); line-height: 1; }

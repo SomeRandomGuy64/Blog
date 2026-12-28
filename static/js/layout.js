@@ -1,6 +1,7 @@
-// Standard | Wide (the same switch as the tracker extension's dashboard), saved in localStorage.
-// Wide is a desktop layout, so html.layout-wide only goes on in a landscape window of 1200px or
-// more; anywhere else the page is standard whatever is saved. Loaded blocking in <head>, so the
+// Mobile | Desktop, called "standard" and "wide" throughout the code (and in saved choices).
+// The window picks the default: desktop in a landscape window of 1200px or more, mobile anywhere
+// else. Clicking the switch saves a choice in localStorage, which then wins, except that a window
+// too small for desktop always gets mobile. Loaded blocking in <head>, so the
 // page never paints in the wrong layout. Wide's styling lives in css/wide*.css.
 //
 // For page scripts, wide only:
@@ -14,22 +15,22 @@
 (function () {
     var root = document.documentElement;
     var desktop = window.matchMedia("(min-width: 1200px) and (min-aspect-ratio: 1001/1000)");
-    var saved = "standard";
-    try { saved = localStorage.getItem("fz-layout") === "wide" ? "wide" : "standard"; } catch (e) { /* storage blocked */ }
+    var saved = null;   // null until the switch is clicked: follow the window
+    try { saved = localStorage.getItem("fz-layout"); } catch (e) { /* storage blocked */ }
 
     function active() { return root.classList.contains("layout-wide"); }
     function apply() {
         var was = active();
-        root.classList.toggle("layout-wide", saved === "wide" && desktop.matches);
+        root.classList.toggle("layout-wide", saved !== "standard" && desktop.matches);
         if (was !== active()) document.dispatchEvent(new CustomEvent("fz-layout", { detail: { wide: active() } }));
     }
     function paint() {
         document.querySelectorAll(".fz-layout-seg button[data-layout]").forEach(function (b) {
-            b.setAttribute("aria-pressed", String(b.dataset.layout === saved));
+            b.setAttribute("aria-pressed", String((b.dataset.layout === "wide") === active()));
         });
     }
     apply();
-    desktop.addEventListener("change", apply);
+    desktop.addEventListener("change", function () { apply(); paint(); });
     document.addEventListener("click", function (e) {
         var b = e.target.closest && e.target.closest(".fz-layout-seg button[data-layout]");
         if (!b) return;

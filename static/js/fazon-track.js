@@ -1374,7 +1374,7 @@
     });
     document.addEventListener("visibilitychange", function () { if (document.hidden) return; if (sw) swTick(); checkFresh(); });
 
-    // Standard | Wide, live: st holds everything typed so far, so re-rendering loses nothing
+    // Mobile | Desktop switched live: st holds everything typed so far, so re-rendering loses nothing
     document.addEventListener("fz-layout", function () { if (st) { render(); loadStrip(false); } });
     function onResize() {
       if (!ui.wide) return;
