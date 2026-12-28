@@ -18,7 +18,7 @@
 
   // ---- saved settings ----
   var KEY = "fz-mirroring";
-  var set = { gap: 1, volC: 1, volV: 1, split: false, swap: false, hideDone: false, latency: null, mic: "" };
+  var set = { gap: 1, volC: 1, volV: 1, split: false, swap: false, hideDone: false, muteRec: false, latency: null, mic: "" };
   try { Object.assign(set, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* defaults */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) { /* storage blocked */ } }
 
@@ -40,11 +40,13 @@
   }
   function levels() {
     if (!ctx) return;
-    var both = !listen || $("mrWith").checked, side = listen && set.split ? (set.swap ? 1 : -1) : 0;
+    // muted while recording, the clip still runs on the clock, so the take knows where it was
+    var both = listen ? $("mrWith").checked : !muted(), side = listen && set.split ? (set.swap ? 1 : -1) : 0;
     clipGain.gain.value = both ? set.volC : 0; clipPan.pan.value = side;
     voiceGain.gain.value = set.volV; voicePan.pan.value = side ? -side : 0;
-    if (yt.player && yt.player.setVolume) yt.player.setVolume(clamp(set.volC, 0, 1) * 100);
+    if (yt.player && yt.player.setVolume) yt.player.setVolume(muted() ? 0 : clamp(set.volC, 0, 1) * 100);
   }
+  function muted() { return !!(rec && rec.on && set.muteRec); }
 
   // ---- what's loaded ----
   // {kind: "buf", title, ja, sub, clip?, url?, name, orig, buf, undo: []} or
@@ -420,6 +422,7 @@
       r.cap = capture(stream); r.on = true; r.from = ctx.currentTime;
       r.cap.lost = function () { if (rec === r) stopRec("The microphone was disconnected."); };
       paintRecBtn(); frame();
+      if (set.muteRec && !playing) { r.ran = true; play(); }   // silent, so the line on the waveform is the cue
     }).catch(function (e) { if (rec === r) { rec = null; paintRecBtn(); say("mrMsg", e.message, true); } });
   }
   function stopRec(why) {
@@ -428,6 +431,7 @@
     if (r.stopping) return; r.stopping = true;
     var outLat = ctx.outputLatency || ctx.baseLatency || 0;
     r.cap.stop().then(function (got) {
+      if (r.ran) stopPlay();   // before the sound comes back
       rec = null; paintRecBtn(); say("mrMsg", why || "");
       if (!got) { say("mrMsg", "Nothing came through from the microphone.", true); return; }
       var end = got.from + got.data.length / ctx.sampleRate;
@@ -447,11 +451,12 @@
   function paintRecBtn() {
     var b = $("mrRec"); b.classList.toggle("on", !!rec);
     b.textContent = !rec ? "Record" : rec.on ? "Stop recording" : "Waiting for mic";
+    levels();
   }
   function paintRec() {
     if (!rec.on || rec.stopping) return;
     var n = Math.min(12, Math.round(Math.sqrt(rec.cap.level) * 14));
-    say("mrMsg", "Recording " + mmss(ctx.currentTime - rec.from) + "  " + "▮".repeat(n) + "▯".repeat(12 - n));
+    say("mrMsg", (muted() ? "Recording, clip muted " : "Recording ") + mmss(ctx.currentTime - rec.from) + "  " + "▮".repeat(n) + "▯".repeat(12 - n));
   }
   function listMics() {
     navigator.mediaDevices.enumerateDevices().then(function (d) {
@@ -691,7 +696,7 @@
     bars(k, clipPeaks(src.buf), 0, pps, d, k.h / 2, k.h / 2 - 8, col().a);
     if (sel) { k.g.fillStyle = col().t; k.g.fillRect(sel[0] * pps - 1, 0, 2, k.h); k.g.fillRect(sel[1] * pps - 1, 0, 2, k.h); }
     if (playing) {
-      var now = ctx.currentTime, p = nodes.find(function (x) { return x.p.at <= now && now < x.p.at + x.p.len; });
+      var now = ctx.currentTime - (ctx.outputLatency || 0), p = nodes.find(function (x) { return x.p.at <= now && now < x.p.at + x.p.len; });
       if (p) { k.g.fillStyle = col().t; k.g.fillRect((now - p.p.at) * pps, 0, 2, k.h); }
     }
   }
@@ -869,6 +874,7 @@
   on("mrReset", "click", function () { src.undo.push(src.buf); swapBuf(src.orig); });
   on("mrDlEdit", "click", function () { download(bufWav(src.buf, 1), src.name + " (edited).wav"); });
 
+  $("mrMuteRec").checked = set.muteRec; on("mrMuteRec", "change", function () { set.muteRec = this.checked; save(); levels(); });
   on("mrWith", "change", function () { levels(); });
   on("mrSplit", "change", function () { set.split = this.checked; save(); levels(); paintTake(); });
   on("mrSwap", "click", function () { set.swap = !set.swap; save(); levels(); paintTake(); });
