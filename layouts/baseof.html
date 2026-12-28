@@ -2,7 +2,7 @@
 <html lang="{{ or site.Language.Locale "en" }}"{{ if partial "reading-page.html" . }} class="layout-reading"{{ end }}>
   <head>
     {{ partial "head.html" . }}
-    {{/* Standard | Wide (header.html), main site only: cinema has its own baseof and stays out of it */}}
+    {{/* Mobile | Desktop (header.html), main site only: cinema has its own baseof and stays out of it */}}
     <link rel="stylesheet" href="{{ relURL "css/wide.css" }}">
     <link rel="stylesheet" href="{{ relURL "css/wide-track.css" }}">
     <link rel="stylesheet" href="{{ relURL "css/wide-kyotsu.css" }}">

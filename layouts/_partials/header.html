@@ -22,10 +22,10 @@
     <div class="fz-menu-wrap fz-acct-wrap" id="fzAcctWrap" hidden></div>
   </div>
 </div>
-{{/* Standard | Wide (js/layout.js, css/wide.css): the top-left corner in standard, the sidebar's foot in wide */}}
+{{/* Mobile | Desktop, "standard" and "wide" in the code (js/layout.js, css/wide.css): the top-left corner in mobile, the sidebar's foot in desktop */}}
 <span class="fz-layout-seg site-layout" role="group" aria-label="Layout">
-  <button type="button" data-layout="standard" aria-pressed="true" title="Centred column">Standard</button>
-  <button type="button" data-layout="wide" aria-pressed="false" title="Use the window's width (up to 21:9)">Wide</button>
+  <button type="button" data-layout="standard" aria-pressed="true" title="Centred column">Mobile</button>
+  <button type="button" data-layout="wide" aria-pressed="false" title="Use the window's width (up to 21:9)">Desktop</button>
 </span>
 {{/* the masthead is the page's h1 only on the home page; elsewhere the page's own title is */}}
 {{ if .IsHome }}<h1 class="site-title"><a href="{{ relURL "" }}">Fazon Nexus</a></h1>{{ else }}<p class="site-title"><a href="{{ relURL "" }}">Fazon Nexus</a></p>{{ end }}

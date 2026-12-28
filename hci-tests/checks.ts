@@ -105,7 +105,7 @@ export const CHECKS: Record<string, Check> = {
   },
   "layout-status": {
     title: "Layout switch tells the truth",
-    rule: "The Standard | Wide control's aria-pressed matches the layout actually showing, wherever the control is visible.",
+    rule: "The Mobile | Desktop control's aria-pressed matches the layout actually showing, wherever the control is visible.",
     sources: ["Nielsen1994", "Norman2013"],
   },
   "layout-stability": {
