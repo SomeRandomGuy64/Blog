@@ -8,6 +8,8 @@ categories = ["Japanese", "immersion"]
 
 I've been collecting content for immersing in Kansai-ben (関西弁), and I figured I'd put the resources I have in one place. Below is a list of YouTube channels I think would be useful, as well as some downloadable resources. Huge thanks to Fin for providing me with most of the channels below.
 
+If you want to study the pitch accent itself, see my [Kansai-ben pitch accent study resources](/articles/kansai-ben-study-resources/).
+
 ## YouTube channels
 
 - [ヒカル / Hikaru](https://www.youtube.com/@hikaruYouTube)
@@ -27,6 +29,14 @@ I've been collecting content for immersing in Kansai-ben (関西弁), and I figu
 - [やまうち界隈](https://www.youtube.com/@やまうち界隈)
 - [osakataro](https://www.youtube.com/@osakataro)
 - [Android Walking](https://www.youtube.com/@android_): sticks to polite Japanese, but with a Keihan pitch accent
+
+### Community lists
+
+These are older lists from the オージマン community, shared by Sam S. I haven't checked them by ear, and some of the speakers may use standard pitch.
+
+- [Kansai YouTubers](https://docs.google.com/document/d/1bRBN1OiFoJ4R3PkZFqnfQ9GgrjPqQQdTrIVTVBF9Mm8/edit): the longest list, sorted by type of content
+- [Kansai-ben spreadsheet](https://docs.google.com/spreadsheets/d/1SObcSlGyArBsQz9TK7TJzyoAR7N8pHmIYVy_ZGzf93M/edit): YouTubers and podcasts, many with the speaker's birthplace
+- [Different Kansai dialects](https://docs.google.com/document/d/1YEotFSfRs62rpL3_KcYYP9Mm7NxiDZWFboQ3yetp7JA/edit): a few videos of the Mie, Wakayama, Kobe, Hyōgo and Nara dialects
 
 ## VTubers
 
