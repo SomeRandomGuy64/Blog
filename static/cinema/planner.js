@@ -45,6 +45,9 @@ const homeBy=w=>{const e=parseHM(w.e)??0,l=parseHM(w.l)??1440;return l<=e||l<EAR
 // (an end before the start, or before 05:00, is the next morning). Either can be blank. -> {fs,fe} in minutes, null = no limit.
 const filmHrs=w=>{const a=parseHM(w.fs),b=parseHM(w.fe);return {fs:a,fe:b==null?null:b<=(a??0)||b<EARLY?b+1440:b}};
 const hrsLbl=w=>w.fs||w.fe?(w.fs||'')+'–'+(w.fe||''):'';
+// a pick's own start times (Options; either can be blank): the film starts between p.sa and p.sb, both included, past midnight the same way as film hours
+const timeOK=(p,h)=>{const a=parseHM(p.sa),b=parseHM(p.sb);return (a==null||h.st>=a)&&(b==null||h.st<=(b<(a??0)||b<EARLY?b+1440:b))};
+const timeLbl=p=>p.sa&&p.sb?`starts ${p.sa}–${p.sb}`:p.sa?`starts ${p.sa} or later`:p.sb?`starts by ${p.sb}`:'';
 let DAYS=[],FI={},FILMS=[];
 function setWindow(){const s=PS.set;s.start=DT.nearest(SOPT,s.start)||TD;
   s.len=Math.min(MAXLEN,Math.max(1,Math.round(+s.len)||7));
@@ -189,10 +192,17 @@ function prefs(){const L=rkOn(),by=new Map();if(!L.length)return null;L.forEach(
 const ddOf=p=>{let r=null;if(Array.isArray(p.dd))r=p.dd.filter(d=>isDay(d)&&d>=TD);
   else if(Array.isArray(p.wd)){r=[];for(let d=D0;d<=D.to;d=dadd(d,1))if(!p.wd.includes(wdOf(d)))r.push(d)}
   return r&&r.length?[...new Set(r)].sort():null};
+const hmOf=s=>typeof s==='string'&&/^\d\d:\d\d$/.test(s)?s:'';
 if(Array.isArray(saved.picks))for(const p of saved.picks.slice(0,MAXP))if(p&&typeof p.k==='string')
   PS.picks.push({k:p.k,t:p.t||title(p.k),cin:str(p.cin),st:Array.isArray(p.st)?p.st.filter(v=>typeof v==='string'):[],
-    req:Array.isArray(p.req)?p.req:[],exc:Array.isArray(p.exc)?p.exc:[],dd:ddOf(p)});
+    req:Array.isArray(p.req)?p.req:[],exc:Array.isArray(p.exc)?p.exc:[],dd:ddOf(p),
+    pos:p.pos==='first'||p.pos==='last'?p.pos:'',sa:hmOf(p.sa),sb:hmOf(p.sb),aft:typeof p.aft==='string'&&p.aft!==p.k?p.aft:''});
 PS.picks=SM.remap(PS.picks,D);
+// viewing order: p.aft = the key of the film this one comes after ('' = any). Each film follows at most one other, so a run of sequels is a chain.
+// befOf(p) = every pick that has to come before p, nearest first; a film that's no longer picked ends the chain, and so would a loop.
+const pickBy=k=>PS.picks.find(p=>p.k===k);
+const befOf=p=>{const r=[];for(let q=p.aft&&pickBy(p.aft);q&&q!==p&&!r.includes(q);q=q.aft&&pickBy(q.aft))r.push(q);return r};
+for(const p of PS.picks)if(p.aft&&(!pickBy(p.aft)||befOf(pickBy(p.aft)).includes(p)))p.aft='';
 setWindow();
 if(!PS.set.pc&&D.home&&D.home.postcode&&hasLL(D.home)){PS.set.pc=fmtPC(D.home.postcode);
   PS.set.geo={pc:PS.set.pc,lat:D.home.lat,lng:D.home.lng,area:(D.home.label||'').replace(/\s*\([^)]*\)\s*$/,'')||'Home'}}
@@ -238,7 +248,7 @@ function sugg(){const q=$('pq').value.trim().toLowerCase(),have=new Set(PS.picks
   $('psugg').innerHTML=l.length?l.map((k,i)=>{const [n,c]=gc.get(k);return `<div data-k="${esc(k)}" class="${i===hl?'hl':''}${n?'':' dim'}"><span>${esc(title(k))}${SM.badge(k)}</span><span class="meta">${n?`${n} · ${c} cin.`:'none allowed by your Settings'}</span></div>`}).join(''):'<div class="meta">No matching films with showings.</div>';
   $('psugg').hidden=false}
 function addFilm(k){if(!k||PS.picks.length>=limit()||PS.picks.some(p=>p.k===k))return;
-  PS.picks.push({k,t:title(k),cin:[],st:[],req:[],exc:[],dd:null});$('pq').value='';hl=0;renderPicks();changed();sugg()}
+  PS.picks.push({k,t:title(k),cin:[],st:[],req:[],exc:[],dd:null,pos:'',sa:'',sb:'',aft:''});$('pq').value='';hl=0;renderPicks();changed();sugg()}
 $('pq').onfocus=sugg;$('pq').oninput=()=>{hl=0;sugg()};
 $('pq').onkeydown=e=>{const it=[...$('psugg').querySelectorAll('[data-k]')];
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hl=(hl+(e.key==='ArrowDown'?1:-1)+it.length)%Math.max(1,it.length);it.forEach((x,i)=>x.classList.toggle('hl',i===hl));it[hl]&&it[hl].scrollIntoView({block:'nearest'})}
@@ -265,16 +275,18 @@ function gNote(p){const g=gSet(),gs=PS.set.st,F=FI[p.k];if((!g&&!gs.length)||!F)
   if(gs.length&&p.st.length&&!p.st.some(v=>gs.includes(v)))return 'None of this film’s chosen screen types are allowed by your Settings';
   if(!gCount(F,g)[0])return `No showings at the ${g&&gs.length?'cinemas and screen types':g?'cinemas':'screen types'} chosen in Settings`;return null}
 function matchCount(p){const F=FI[p.k];if(!F)return [0,0];const cs=cinSet(p);let m=0;
-  for(const h of F.shows)if(allows(p,D.shows[h.i].x,h.c,h.day,cs))m++;
+  for(const h of F.shows)if(allows(p,D.shows[h.i].x,h.c,h.day,cs)&&timeOK(p,h))m++;
   return [m,F.shows.length]}
 const goneMsg=k=>!D.films[k]?'Not in the current listings':SH.some(h=>h.k===k&&!h.past)?'No showings in the chosen dates':'No upcoming showings left';
 const ddIn=p=>p.dd?DAYS.filter(d=>p.dd.includes(d)):[];   // excluded dates inside the plan's window
+const nameOf=p=>FI[p.k]?title(p.k):p.t;
 function pickMeta(p){const F=FI[p.k];if(!F)return goneMsg(p.k);
   const bits=[],[m,n]=matchCount(p);bits.push(m===n?`${n} showings`:`${m} of ${n} showings`);
   const pc=kn(p.cin);if(pc.length)bits.push(pc.length===1?pc[0]:pc.length+' cinemas');
   if(p.st.length)bits.push(p.st.join(' / ')+' only');
   if(p.req.length)bits.push(p.req.join('/')+' only');if(p.exc.length)bits.push('no '+p.exc.join('/'));
   const ex=ddIn(p);if(ex.length)bits.push(ex.length===DAYS.length?'no days':'not '+ex.map(dshort).join(', '));
+  if(p.sa||p.sb)bits.push(timeLbl(p));if(p.pos)bits.push(p.pos+' film of the day');if(p.aft)bits.push('after '+nameOf(pickBy(p.aft)));
   const gn=gNote(p);if(gn)bits[0]=gn;return bits.join(' · ')}
 function optsHTML(p,pi){const F=FI[p.k];if(!F)return '<div class="meta">This film has no showings in the chosen dates. It is skipped when planning; remove it, change the dates, or keep it for when it returns.</div>';
   const ht=homeTravel(),g=gSet(),cins=[...F.cin.keys()].sort((a,b)=>(g?(!g.has(a))-(!g.has(b)):0)||(ht&&!ht.none?((ht.to[a]<0?1e9:ht.to[a])-(ht.to[b]<0?1e9:ht.to[b])):D.cinemas[a].name.localeCompare(D.cinemas[b].name)));
@@ -296,6 +308,9 @@ function optsHTML(p,pi){const F=FI[p.k];if(!F)return '<div class="meta">This fil
    <div class="opt"><div class="ol">Screen type <span class="meta">(none ticked = any${gs.length?' allowed by Settings':''})</span></div><div class="chips stc">${stchips}</div></div>
    <div class="opt"><div class="ol">Other tags <span class="meta">(click: <span style="color:var(--ok)">require</span> → <span style="color:var(--err)">exclude</span> → either)</span></div><div class="chips">${fchips}</div></div>
    <div class="opt"><div class="ol">Days</div><div class="chips">${dchips}</div></div>
+   <div class="opt"><div class="ol">Start time <span class="meta">(blank = any)</span></div><div class="srow otime"><label>From <input type="time" data-act="sa" value="${p.sa}"></label><label>to <input type="time" data-act="sb" value="${p.sb}"></label></div></div>
+   <div class="opt"><div class="ol">Place in the day <span class="meta">(for one particular day, also turn the other days off above)</span></div><div class="chips">${[['','Any'],['first','First film'],['last','Last film']].map(([v,t])=>`<button class="chip${p.pos===v?' on':''}" data-act="pos" data-v="${v}" aria-pressed="${p.pos===v}">${t}</button>`).join('')}</div></div>
+   ${PS.picks.length>1?`<div class="opt"><div class="ol">See it after <span class="meta">(on an earlier day, or earlier the same day)</span></div><select data-act="aft" aria-label="See ${esc(p.t)} after"><option value="">Any order</option>${PS.picks.filter(q=>q!==p&&!befOf(q).includes(p)).map(q=>`<option value="${esc(q.k)}"${q.k===p.aft?' selected':''}>${esc(nameOf(q))}</option>`).join('')}</select></div>`:''}
    <div class="opt" style="margin-bottom:0">${SM.button(p.k)}</div>`}
 const limEl=document.createElement('div');limEl.id='plimit';limEl.className='pcst bad plimit';limEl.setAttribute('role','status');limEl.hidden=true;$('picks').before(limEl);
 function renderPicks(){
@@ -307,7 +322,7 @@ function renderPicks(){
     return `<li class="pick${gone?' gone':''}${ov?' over':''}" data-i="${i}"${ov?` title="Over the ${N}-film limit: not planned"`:''}><div class="prow"><span class="grip" draggable="true" title="Drag to reorder">⋮⋮</span><input class="rk" type="text" inputmode="numeric" value="${i+1}" data-act="rk" aria-label="Priority of ${esc(p.t)}" title="Type a number to move this film">
      <div class="pt"><b title="${esc(p.t)}">${esc(gone?p.t:title(p.k))}</b>${gone?'':SM.badge(p.k)}<span class="meta">${esc(pickMeta(p))}</span></div>
      <div class="pbtn"><button data-act="up" title="Higher priority" aria-label="Move up"${i?'':' disabled'}>↑</button><button data-act="dn" title="Lower priority" aria-label="Move down"${i<L.length-1?'':' disabled'}>↓</button>
-     <button data-act="opt" class="${open?'on':''}" title="Cinemas, screen types, tags, days">Options</button><button data-act="rm" title="Remove" aria-label="Remove">✕</button></div></div>
+     <button data-act="opt" class="${open?'on':''}" title="Cinemas, screen types, tags, days, times, viewing order">Options</button><button data-act="rm" title="Remove" aria-label="Remove">✕</button></div></div>
      ${open?`<div class="popts">${optsHTML(p,i)}</div>`:''}</li>`}).join('');
   $('phint').hidden=!L.length;
   if(!L.length)$('picks').innerHTML=`<li class="meta" style="padding:8px 2px">No films yet. Search above and add up to ${N}, most wanted first.</li>`;
@@ -317,8 +332,9 @@ function move(i,j){const L=PS.picks;if(j<0||j>=L.length||i===j)return;const [x]=
 $('picks').addEventListener('click',e=>{const b=e.target.closest('[data-act]'),li=e.target.closest('li.pick');if(!b||!li)return;
   const i=+li.dataset.i,p=PS.picks[i],a=b.dataset.act;
   if(a==='up')move(i,i-1);else if(a==='dn')move(i,i+1);
-  else if(a==='rm'){PS.picks.splice(i,1);OPEN.delete(p.k);renderPicks();changed()}
+  else if(a==='rm'){PS.picks.splice(i,1);for(const q of PS.picks)if(q.aft===p.k)q.aft=p.aft;OPEN.delete(p.k);renderPicks();changed()}
   else if(a==='opt'){OPEN.has(p.k)?OPEN.delete(p.k):OPEN.add(p.k);renderPicks()}
+  else if(a==='pos'){p.pos=b.dataset.v;for(const c of b.parentNode.children){const on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)}refreshMeta(li,p);changed()}
   else if(a==='cinclr'){p.cin=[];renderPicks();changed()}
   else if(a==='st'){const v=b.dataset.v,on=!p.st.includes(v);p.st=on?p.st.concat(v):p.st.filter(x=>x!==v);
     b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);refreshMeta(li,p);changed()}
@@ -330,6 +346,9 @@ $('picks').addEventListener('click',e=>{const b=e.target.closest('[data-act]'),l
     p.dd=off?s.concat(d).sort():s.filter(x=>x!==d);if(!p.dd.length)p.dd=null;b.classList.toggle('off',off);refreshMeta(li,p);changed()}});
 $('picks').addEventListener('change',e=>{const t=e.target;if(t.dataset.act!=='cin')return;const li=t.closest('li.pick'),p=PS.picks[+li.dataset.i];
   p.cin=t.checked?[...new Set(p.cin.concat(t.value))]:p.cin.filter(n=>n!==t.value);refreshMeta(li,p);changed()});
+$('picks').addEventListener('change',e=>{const t=e.target,a=t.dataset.act;if(a!=='sa'&&a!=='sb'&&a!=='aft')return;const li=t.closest('li.pick'),i=+li.dataset.i,p=PS.picks[i];
+  p[a]=a==='aft'?t.value:hmOf(t.value);
+  if(a==='aft'&&OPEN.size>1){renderPicks();const s=$('picks').querySelector(`li[data-i="${i}"] [data-act="aft"]`);if(s)s.focus()}else refreshMeta(li,p);changed()});   // the other open films' choices depend on this one
 $('picks').addEventListener('input',e=>{const t=e.target;if(t.dataset.act!=='cf')return;const q=t.value.trim().toLowerCase();
   t.parentNode.querySelectorAll('.clist label').forEach(l=>{l.hidden=!!q&&!l.dataset.n.includes(q)})});
 // typed priority number: moves the film there; anything that isn't a number puts the old one back
@@ -573,7 +592,7 @@ function candidates(){const s=PS.set,buf=+s.buf||0,late=+s.late||0;
   PS.picks.forEach((p,pi)=>{const F=FI[p.k],r={pi,p,match:0,win:0,homeBy:0,hb:[],reason:null,si:-1},L=[];info.push(r);per.push(L);
     if(pi>=N){r.reason='limit';return}   // past the pick limit for this plan length: not planned
     if(!F){r.reason='gone';return}const cs=cinSet(p);
-    for(const h of F.shows){if(!allows(p,D.shows[h.i].x,h.c,h.day,cs))continue;r.match++;
+    for(const h of F.shows){if(!allows(p,D.shows[h.i].x,h.c,h.day,cs)||!timeOK(p,h))continue;r.match++;
       const w=win[h.di],fh=hrs[h.di];if(!w||w.e>h.st+late||fh.fs!=null&&h.st<fh.fs||fh.fe!=null&&h.en>fh.fe)continue;if(h.en+buf>w.l){r.homeBy++;r.hb.push(h);continue}L.push(h);used.add(h.c)}});
   return {win,used,info,per,buf,late}}
 // solver time limit: 2.5 s up to 28 films, then +0.625 s per film (14.4 s at 47) since bigger searches need longer to finish
@@ -611,8 +630,11 @@ function buildProblem(unseen=LATE_UNSEEN){const s=PS.set,maxLeg=+s.maxLeg||0,ht=
     r.nw=[];for(const h of per[pi]){const w=win[h.di],a=dayTo(h.di,h.c),b0=dayFr(h.di,h.c),v=lateAt(h.di,h.c,h.en+buf),b=v>=0?v:b0;if(a<0||b0<0||maxLeg>0&&b>maxLeg)continue;
       if(w.e+a>h.st+late)continue;if(h.en+buf+b>w.l){r.homeBy++;r.hb.push(h);continue}r.win++;if(v===-1)r.nw.push(h);const o={i:h.i,c:h.c,st:h.st,en:h.en},q=pen&&pen(h.i);if(q)o.p=q;days[h.di].push(o)}
     if(!r.match)r.reason='constraints';else if(!r.win)r.reason='window';else{r.si=films.length;films.push({days})}});
+  // viewing order, between the films being planned: a chain still holds across a film that isn't
+  const by=new Map(info.filter(r=>r.si>=0).map(r=>[r.p,r.si])),at=v=>[...by].filter(([p])=>p.pos===v).map(([,f])=>f),seq=[];
+  for(const [p,f] of by)for(const q of befOf(p))if(by.has(q))seq.push([by.get(q),f]);
   const own=ends.some(x=>x.s||x.e)?{ds:dl.map(x=>x.a),de:dl.map(x=>x.b)}:{};
-  return {P:{films,win,T,nc:NC,buf,late,maxDay:+s.maxDay||0,mode:s.obj,budget:budgetFor(films.length),...own,...(lh?{lh}:{})},info,ht,win,T,E,dl,lateAt,lateOn:!!lh,lateX:!!(lh&&lh.x),dayEnd,buf,late,mode:s.obj,days:DAYS,lim:limit(),tp,pen}}
+  return {P:{films,win,T,nc:NC,buf,late,maxDay:+s.maxDay||0,mode:s.obj,budget:budgetFor(films.length),...own,...(lh?{lh}:{}),first:at('first'),last:at('last'),seq},info,ht,win,T,E,dl,lateAt,lateOn:!!lh,lateX:!!(lh&&lh.x),dayEnd,buf,late,mode:s.obj,days:DAYS,lim:limit(),tp,pen}}
 // fetch Google times (plus walking, for transit) for every leg the plan can use that isn't cached yet: between cinemas with
 // candidate showings, each day's own start / end with that day's cinemas, and home with all of them if some day still uses
 // it (the closure in buildProblem routes home's legs via every candidate cinema). Never between home and a point, or two points.
@@ -708,12 +730,12 @@ function renderResult(){const {r,ctx}=lastRes,out=$('pout');
     if(x.reason==='gone')return goneMsg(p.k)+'.';
     if(x.reason==='constraints'&&gNote(p))return gNote(p)+'.';
     const s=PS.set;
-    if(x.reason==='constraints')return kn(p.cin).length||p.st.length||p.req.length||p.exc.length||ddIn(p).length||kn(s.cin).length||knch(s.ch).length||s.st.length?'No upcoming showings match your cinema / screen type / tag / day choices.':'No upcoming showings.';
+    if(x.reason==='constraints')return kn(p.cin).length||p.st.length||p.req.length||p.exc.length||ddIn(p).length||p.sa||p.sb||kn(s.cin).length||knch(s.ch).length||s.st.length?'No upcoming showings match your cinema / screen type / tag / day / time choices.':'No upcoming showings.';
     if(x.reason==='window')return `None of its ${x.match} matching showing${x.match>1?'s':''}${p.st.length?' ('+p.st.join(' / ')+')':''} fit your available times${anyPt?' with travel from and to each day’s start and end':noHome?'':' with travel from and back home'}${+PS.set.maxLeg?' and journey limit':''}`+
       (!x.homeBy?'':(x.homeBy===x.match?(x.match>1?' (all of them end':' (it ends'):` (${x.homeBy} of them ${x.homeBy>1?'end':'ends'}`)+' too late for your “Home by” time)')+'.';
     if(ctx.lateX&&x.nw&&x.nw.length===x.win)return `No public transport runs ${anyEnd?'on':'home'} after ${x.win>1?'any of its showings that fit':'its only showing that fits'}, so it can’t end a day. You can allow that in Settings.`;
     const u=r.unfit[x.si];if(!u)return '';
-    if(ctx.mode==='strict'||!u.higher)return 'Clashes with your higher-priority picks.';
+    if(ctx.mode==='strict'||!u.higher)return p.pos||ctx.P.seq.some(q=>q.includes(x.si))?'Clashes with your higher-priority picks, or with the viewing order you set.':'Clashes with your higher-priority picks.';
     return 'Only fits by dropping other picks. Leaving it out lets you see more films (or higher-ranked ones).'};
   const miss=ctx.info.filter(x=>x.si<0||!r.chosen.includes(x.si)),nRk=ctx.pen?days.reduce((n,dd)=>n+dd.seq.filter(i=>ctx.pen(i)<PREFMAX).length,0):0;
   const st=r.status==='optimal'?`<span class="st opt" title="Search finished: no plan sees more (or higher-priority) films, and none of those ${ctx.pen?'better balances your ranking with travel and waiting':'needs less travel and waiting'}">optimal</span>`
@@ -735,7 +757,10 @@ function renderResult(){const {r,ctx}=lastRes,out=$('pout');
     To plan ${nNW>1?'them':'it'} anyway and get home by taxi or a lift, tick <b>Allow a last film with no public transport home</b> under <b>How you travel</b> in Settings.
     <details class="hbl"><summary>Show ${nNW>1?'which showings':'which showing'}</summary><div class="hbw">${NWL.map(x=>`<b>${esc(FI[x.p.k]?title(x.p.k):x.p.t)}</b>`+
       x.nw.slice().sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.st-b.st).map(h=>`<div>${esc(dayLbl(h.day))} ${hm(h.st)}–${hm(h.en)} · ${esc(D.cinemas[h.c].name)}</div>`).join('')).join('')}</div></details></div>`:'';
-  html=head+nw+nu+nwx+hb+(days.length?html:'<div class="pempty">Nothing could be scheduled. See below.</div>');
+  // films planned without one they were meant to follow
+  const got=new Set(ctx.info.filter(x=>x.si>=0&&r.chosen.includes(x.si)).map(x=>x.p)),alone=[...got].map(p=>[p,befOf(p).filter(q=>!got.has(q))]).filter(([,m])=>m.length);
+  const no=alone.length?`<div class="banner">${alone.map(([p,m])=>`<b>${esc(nameOf(p))}</b> is in this plan, but ${m.map(q=>`<b>${esc(nameOf(q))}</b>`).join(' and ')}, which you wanted to see first, ${m.length>1?'aren’t':'isn’t'}.`).join('<br>')}</div>`:'';
+  html=head+no+nw+nu+nwx+hb+(days.length?html:'<div class="pempty">Nothing could be scheduled. See below.</div>');
   if(miss.length)html+=`<div class="unf"><h3>Not scheduled (${miss.length})</h3>${miss.map(x=>`<div><b>${x.pi+1}. ${esc(FI[x.p.k]?title(x.p.k):x.p.t)}</b><span class="meta">${esc(why(x))}</span></div>`).join('')}</div>`;
   out.innerHTML=`<div class="res">${html}</div>`;banner()}
 
