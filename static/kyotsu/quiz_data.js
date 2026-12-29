@@ -5,7 +5,7 @@
 //   072 is ear-verified; then re-add with `voices:["atsuzaki"]`).
 // Kobe-specific pitch (base = Yura/Kobe): 157A 自由=LLH, 248B 二重=LLH (both hyogo-flagged;
 //   Nagi overrides to Kyoto reference in section.html). (065A 屑 Nagi override removed 2026-10-03 — she says LH.)
-// 278 (ホー 法/穂): Kobe HH/LL (not discernible) so `voices:["nagi"]` — only the Kyoto
+// 278 (ホー 法/穂): both HH in Kobe (not discernible) so `voices:["nagi"]` — only the Kyoto
 // speaker voices it, where 穂 is LH (discernible). Per-pair `voices` limits which
 // SPEAKERS may be picked for that pair; absent = all.
 // 131 (ショクシュ 触手/職種): 131A pitch is wrong for Kobe (correct for Kyoto) so
@@ -308,7 +308,7 @@ const QUIZ = [
   {"reading": "ブドー", "members": [{"surface": "武道", "pattern": "HLL", "audio": "275A"}, {"surface": "葡萄", "pattern": "HHH", "audio": "275B"}]},
   {"reading": "ヘイ", "members": [{"surface": "塀", "pattern": "HH", "audio": "276A"}, {"surface": "丙", "pattern": "HL", "audio": "276B"}]},
   {"reading": "ヘイキ", "members": [{"surface": "兵器", "pattern": "HLL", "audio": "277A"}, {"surface": "平気", "pattern": "LLH", "audio": "277B"}]},
-  {"reading": "ホー", "voices": ["nagi", "otowa", "atsuzaki"], "members": [{"surface": "法", "pattern": "HH", "audio": "278A"}, {"surface": "穂", "pattern": "LL", "audio": "278B"}]},
+  {"reading": "ホー", "voices": ["nagi", "otowa", "atsuzaki"], "members": [{"surface": "法", "pattern": "HH", "audio": "278A"}, {"surface": "穂", "pattern": "HH", "audio": "278B"}]},
   {"reading": "ホーイ", "members": [{"surface": "包囲", "pattern": "HLL", "audio": "279A"}, {"surface": "方位", "pattern": "LHL", "audio": "279B"}]},
   {"reading": "ホーカ", "members": [{"surface": "放火", "pattern": "LLH", "audio": "280A"}, {"surface": "砲火", "pattern": "HLL", "audio": "280B"}]},
   {"reading": "ホーキ", "members": [{"surface": "放棄", "pattern": "LLH", "audio": "281A"}, {"surface": "法規", "pattern": "HLL", "audio": "281B"}]},
