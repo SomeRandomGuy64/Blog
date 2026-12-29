@@ -278,7 +278,7 @@ const TEST = [
   {"n":"275","reading":"ブドー","status":"ok","members":[{"surface":"武道","pattern":"HLL","audio":"275A"}, {"surface":"葡萄","pattern":"HHH","audio":"275B"}]},
   {"n":"276","reading":"ヘイ","status":"ok","members":[{"surface":"塀","pattern":"HH","audio":"276A"}, {"surface":"丙","pattern":"HL","audio":"276B"}]},
   {"n":"277","reading":"ヘイキ","status":"ok","members":[{"surface":"兵器","pattern":"HLL","audio":"277A"}, {"surface":"平気","pattern":"LLH","audio":"277B"}]},
-  {"n":"278","reading":"ホー","status":"hyogo","members":[{"surface":"法","pattern":"HH","audio":"278A"}, {"surface":"穂","pattern":"LL","audio":"278B"}]},
+  {"n":"278","reading":"ホー","status":"hyogo","members":[{"surface":"法","pattern":"HH","audio":"278A"}, {"surface":"穂","pattern":"HH","audio":"278B"}]},
   {"n":"279","reading":"ホーイ","status":"ok","members":[{"surface":"包囲","pattern":"HLL","audio":"279A"}, {"surface":"方位","pattern":"LHL","audio":"279B"}]},
   {"n":"280","reading":"ホーカ","status":"ok","members":[{"surface":"放火","pattern":"LLH","audio":"280A"}, {"surface":"砲火","pattern":"HLL","audio":"280B"}]},
   {"n":"281","reading":"ホーキ","status":"ok","members":[{"surface":"放棄","pattern":"LLH","audio":"281A"}, {"surface":"法規","pattern":"HLL","audio":"281B"}]},

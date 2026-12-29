@@ -12,17 +12,17 @@
   (function(){
     const F=window.Fazon, el=F.el, esc=F.esc, root=document.getElementById("ks");
 
-    // same buckets/labels as the trainer (layouts/kyotsu/section.html): Keihan's 式 × 核, Tokyo's (kotu.io's) three
+    // same buckets/labels as the trainer (layouts/kyotsu/section.html): Keihan's five, Tokyo's (kotu.io's) three
     const CATS=[
-      {id:"HM",jp:"高起無核",en:"High · flat",     eg:"HHHH"},
-      {id:"HA",jp:"高起頭核",en:"High · head drop",eg:"HLLL"},
-      {id:"HN",jp:"高起中核",en:"High · mid drop", eg:"HHLL"},
-      {id:"HO",jp:"高起尾核",en:"High · tail drop",eg:"HHH↘"},
-      {id:"LM",jp:"低起無核",en:"Low · rise",      eg:"LLLH"},
-      {id:"LA",jp:"低起頭核",en:"Low · flat",      eg:"LLLL"},
-      {id:"LN",jp:"低起中核",en:"Low · mid drop",  eg:"LHLL"},
-      {id:"LO",jp:"低起尾核",en:"Low · tail drop", eg:"LLH↘"},
+      {id:"HM",jp:"平板",    en:"Heiban",    eg:"HHHH"},
+      {id:"HA",jp:"頭高",    en:"Atamadaka", eg:"HLLL"},
+      {id:"LM",jp:"尻上がり",en:"Shiriagari",eg:"LLLH"},
+      {id:"LN",jp:"中高",    en:"Nakadaka",  eg:"LHLL"},
+      {id:"HN",jp:"中下がり",en:"Nakasagari",eg:"HHLL"},
     ];
+    // buckets that older sessions were saved with, since merged into the ones above:
+    // low + final drop → 尻上がり, high + final drop and all-low → 平板
+    const OLD_CATS={LO:"LM",HO:"HM",LA:"HM"};
     const CATS_T=[
       {id:"TH",jp:"平板・尾高",en:"Heiban / Odaka",eg:"LHHH"},
       {id:"TA",jp:"頭高",     en:"Atamadaka",     eg:"HLLL"},
@@ -275,7 +275,7 @@
         if(!sessions.length&&id==null){ msg("No saved sessions yet. Answer a few words in the trainer, then press “End session”."); return; }
         const want=id!=null?id:sessions[sessions.length-1].id;
         return F.api("/v1/kyotsu/sessions/"+want).then(s=>{
-          const answers=Array.isArray(s.answers)?s.answers:[];
+          const answers=(Array.isArray(s.answers)?s.answers:[]).map(a=>OLD_CATS[a.cat]?{...a,cat:OLD_CATS[a.cat]}:a);
           const mode=modeOf(s), same=sessions.filter(x=>modeOf(x)===mode), other=sessions.filter(x=>modeOf(x)!==mode).pop();
           const cats=mode==="tokyo"?CATS_T:CATS;
           function render(){
