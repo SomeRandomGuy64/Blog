@@ -49,6 +49,7 @@ var Places = map[string]Place{
 	"Parkway Workington":               {54.657013, -3.552725, "CA14 1NQ", "Dunmail Park, Maryport Road, Workington", "north-west"},
 	"Lockworks Cinema Wolverhampton":   {52.587279, -2.123226, "WV1 1HT", "Chubb Buildings, Wolverhampton", "west-midlands"},
 	"Prince Charles Cinema":            {51.511495, -0.130212, "WC2H 7BY", "7 Leicester Place, London", "london"},
+	"Midweek Cinema London":            {51.538582, -0.143305, "NW1 7PG", "The Plaza, 14 Parkway, Camden, London", "london"},
 	"Cottage Road Cinema":              {53.827191, -1.580886, "LS6 4DD", "Cottage Road, Headingley, Leeds", "yorkshire"},
 	"Cinemac Macclesfield":             {53.257743, -2.127026, "SK11 6UT", "Old Sunday School, Roe Street, Macclesfield", "north-west"},
 	"Savoy Worksop":                    {53.3013484, -1.1236419, "S80 1HS", "Bridge Street, Worksop", "east-midlands"},

@@ -105,6 +105,7 @@ func build() []scrape.Cinema {
 	ind("Hyde Park Picture House", "https://hpph.co.uk", ticketing.HydeParkPictureHouse)
 	ind("Lockworks Cinema Wolverhampton", "https://lockworkscinema.co.uk", venues.AdmitOne("https://lockworkscinema.co.uk"))
 	ind("Prince Charles Cinema", "https://princecharlescinema.com/whats-on/", venues.Jacro("https://princecharlescinema.com/whats-on/"))
+	ind("Midweek Cinema London", "https://midweekcinema.com", venues.Midweek)
 	ind("Cottage Road Cinema", "https://cottageroad.co.uk", venues.Jacro("https://cottageroad.co.uk/"))
 	ind("Cinemac Macclesfield", "https://cinemac.org.uk", venues.Jacro("https://cinemac.org.uk/"))
 	// Arc, Parkway and Savoy are small chains of their own (no chains.json: no discovery for them).

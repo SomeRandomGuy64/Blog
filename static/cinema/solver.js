@@ -11,6 +11,9 @@
 //   Any other time, or a null day, is the fixed last leg.
 //   Absent = the fixed last legs alone. These times aren't closed: a route via another cinema can't be trusted at night, so a film can fit "Home by" only
 //   thanks to a later film at a cinema nearer home. The search assumes adding a film never helps a day fit, so it may miss that one case.}
+//   first?, last?: [f], films that must open / close whatever day they're on. seq?: [[a,b]], film a before film b whenever both are in the plan
+//   (transitively closed by the caller, since a chain has to hold when its middle film is left out). Taking a film out of a plan never breaks
+//   any of these, so the search's bounds and its assumption that films only make a day harder still hold.
 //   Film sets are plain JS numbers used as bit sets (film f = 2**f), exact up to 2**53, so up to 47 films are supported
 //   (the planner sends at most 40); JS bitwise operators are 32-bit, so film sets only go through the helpers below.
 //   The objective is film score (count, or strict priority) first, then the sum of travel + waiting + p over the plan: p is charged to its
@@ -27,6 +30,7 @@ const low=S=>{if(S<W31)return low32(S);const l=S%W31;return l?low32(l):31+low32(
 const has=(S,f)=>f<31?((S<W31?S:S%W31)>>f&1)===1:(Math.floor(S/W31)>>(f-31)&1)===1;
 const add=(S,f)=>has(S,f)?S:S+BIT[f], del=(S,f)=>has(S,f)?S-BIT[f]:S;
 const or=(a,b)=>{const ah=Math.floor(a/W31),bh=Math.floor(b/W31);return ((ah|bh)>>>0)*W31+(((a-ah*W31)|(b-bh*W31))>>>0)};
+const hit=(a,b)=>{const ah=Math.floor(a/W31),bh=Math.floor(b/W31);return (ah&bh)!==0||((a-ah*W31)&(b-bh*W31))!==0};   // do two sets share a film?
 const EMPTY={groups:[],home:Infinity,hs:null,n:0};
 function run(P){
   if(P.films.length>47)throw new Error('The solver handles at most 47 films');
@@ -58,6 +62,11 @@ function run(P){
       for(let k=1;k<=L;k++)if(s.en<arr[k])arr[k]=s.en;
       const th=hT(d,s.c,s.en);if(th>=0&&s.en+buf+th<=w.l&&L>best)best=L}
     cap[d]=Math.min(best,maxDay)}
+  // ---- viewing order: AFT[f] / BEF[f] = the films that must come after / before film f ----
+  const FIRST=(P.first||[]).reduce(add,0),LAST=(P.last||[]).reduce(add,0),AFT=new Float64Array(n),BEF=new Float64Array(n);
+  for(const [a,b] of P.seq||[]){AFT[a]=add(AFT[a],b);BEF[b]=add(BEF[b],a)}
+  // may film f go on day d, given the films B has on the other days? (order within a day is build()'s job)
+  const ordOK=(f,d,B)=>{if(!AFT[f]&&!BEF[f])return true;for(let x=0;x<ND;x++)if(x!==d&&B[x]&&hit(B[x],x<d?AFT[f]:BEF[f]))return false;return true};
   // ---- per-day DP over film subsets: states = showing that can END a feasible sequence covering exactly S ----
   const memo=Array.from({length:ND},()=>new Map());let memoN=0;
   function last(d,S){let r=memo[d].get(S);if(r===undefined){r=build(d,S);memo[d].set(S,r);memoN++}return r}
@@ -66,7 +75,8 @@ function run(P){
     const states=[];   // {s, cost: min travel+wait+p to finish s, mt: min travel+p alone (monotone lower bound), prev}
     if(cnt===1){const f=low(S);
       for(const s of cand[f][d]){const t=DS[d][s.c];if(t<0||w.e+t>s.st+late)continue;const v=t+(s.p||0);states.push({s,cost:v,mt:v,prev:null})}}
-    else for(let b=S;b;){const f=low(b);b-=BIT[f];const Pr=last(d,S-BIT[f]);if(!Pr.n)continue;const G=Pr.groups;
+    else for(let b=S;b;){const f=low(b);b-=BIT[f];const S1=S-BIT[f];   // f comes after everything in S1
+      if(has(FIRST,f)||hit(S1,LAST)||hit(S1,AFT[f]))continue;const Pr=last(d,S1);if(!Pr.n)continue;const G=Pr.groups;
       for(const s of cand[f][d]){let best=Infinity,bp=null,bmt=Infinity;
         for(const g of G){const t=tr(g.c,s.c);if(t<0)continue;
           const T0=s.st-buf-t,T1=T0+late,E=g.end;   // end<=T0: on time (cost += wait); T0<end<=T1: within the trailer allowance
@@ -93,11 +103,11 @@ function run(P){
   const tick=()=>{if((++nodes&31)===0&&Date.now()>deadline)timedOut=true;return timedOut};
   const cntD=new Int32Array(ND);
   function options(i){const o=[],bit=BIT[i];   // film i is undecided, so it is in no Sd[d]: S+bit adds it
-    for(const d of daysOf[i]){if(pc(Sd[d])>=cap[d])continue;const R=last(d,Sd[d]+bit);if(R.home<Infinity)o.push([d,R.home-dc[d],R])}
+    for(const d of daysOf[i]){if(pc(Sd[d])>=cap[d]||!ordOK(i,d,Sd))continue;const R=last(d,Sd[d]+bit);if(R.home<Infinity)o.push([d,R.home-dc[d],R])}
     return o.sort((a,b)=>a[1]-b[1])}
   function upper(i,cnt,mv){let fit=0,fb=0;cntD.fill(0);
     for(let j=i;j<n;j++){let any=false;const bit=BIT[j];
-      for(const d of daysOf[j]){if(pc(Sd[d])>=cap[d])continue;if(fits(d,Sd[d]+bit)){any=true;cntD[d]++}}
+      for(const d of daysOf[j]){if(pc(Sd[d])>=cap[d]||!ordOK(j,d,Sd))continue;if(fits(d,Sd[d]+bit)){any=true;cntD[d]++}}
       if(any){fit++;fb+=MB(j)}}
     let room=0;for(let d=0;d<ND;d++)room+=Math.min(Math.max(0,cap[d]-pc(Sd[d])),cntD[d]);
     return keyOf(cnt+Math.min(fit,room),mv+fb)}   // fb has no overlap with mv (films >= i are undecided)
@@ -118,7 +128,7 @@ function run(P){
   function scan(U,cnt,mv){   // -> upper bound on the score, plus the most constrained undecided film and its options
     let fit=0,fb=0,bf=-1,bo=null;cntD.fill(0);
     for(let b=U;b;){const j=low(b),bit=BIT[j],o=[];b-=bit;
-      for(const d of daysOf[j]){if(pc(Sd[d])>=cap[d])continue;const R=last(d,Sd[d]+bit);if(R.home<Infinity){o.push([d,R.home-dc[d],R]);cntD[d]++}}
+      for(const d of daysOf[j]){if(pc(Sd[d])>=cap[d]||!ordOK(j,d,Sd))continue;const R=last(d,Sd[d]+bit);if(R.home<Infinity){o.push([d,R.home-dc[d],R]);cntD[d]++}}
       if(!o.length){U-=bit;continue}
       fit++;fb+=MB(j);if(!bo||o.length<bo.length)bf=j,bo=o}
     let room=0;for(let d=0;d<ND;d++)room+=Math.min(Math.max(0,cap[d]-pc(Sd[d])),cntD[d]);
@@ -143,11 +153,12 @@ function run(P){
     const dayOf=f=>{for(let d=0;d<ND;d++)if(has(B[d],f))return d;return -1};
     const set=(d,S)=>{B[d]=S;C[d]=home(d,S)};
     const ok=(d,S)=>!S||(pc(S)<=cap[d]&&fits(d,S));
+    const swapOK=(g,h,d,d2,x1,x2)=>{const a=B[d],b=B[d2];B[d]=x1;B[d2]=x2;const r=ordOK(g,d2,B)&&ordOK(h,d,B);B[d]=a;B[d2]=b;return r};
     let steps=0;
     function place(f,depth,used){   // used: bit set over days (<= 10), so 32-bit ops are fine there
-      for(const d of daysOf[f])if(!(used>>d&1)&&ok(d,add(B[d],f))){set(d,add(B[d],f));return true}
+      for(const d of daysOf[f])if(!(used>>d&1)&&ordOK(f,d,B)&&ok(d,add(B[d],f))){set(d,add(B[d],f));return true}
       if(!depth||(++steps&63)===0&&Date.now()>until)return false;
-      for(const d of daysOf[f]){if(used>>d&1)continue;const S0=B[d];
+      for(const d of daysOf[f]){if(used>>d&1||!ordOK(f,d,B))continue;const S0=B[d];
         for(let b=S0;b;){const g=low(b);b-=BIT[g];const S2=add(del(S0,g),f);if(!ok(d,S2))continue;
           set(d,S2);if(place(g,depth-1,used|1<<d))return true;set(d,S0)}}
       return false}
@@ -155,16 +166,16 @@ function run(P){
       for(let f=0;f<n&&Date.now()<until;f++){if(dayOf(f)>=0)continue;
         if(place(f,3,0)){again=true;continue}
         let rep=false;   // replace the lowest-ranked pick that makes room (same count, better priority)
-        for(let g=n-1;g>f&&!rep;g--){const d=dayOf(g);if(d<0||!daysOf[f].includes(d))continue;const S2=add(del(B[d],g),f);
+        for(let g=n-1;g>f&&!rep;g--){const d=dayOf(g);if(d<0||!daysOf[f].includes(d)||!ordOK(f,d,B))continue;const S2=add(del(B[d],g),f);
           if(ok(d,S2)){set(d,S2);rep=true}}
         if(rep)again=true}
       for(let d=0;d<ND;d++)for(let b=B[d];b;){const g=low(b);b-=BIT[g];
         for(const d2 of daysOf[g]){if(d2===d||!has(B[d],g))continue;
           const a1=del(B[d],g),a2=add(B[d2],g);if(!ok(d2,a2))continue;
-          if(home(d,a1)+home(d2,a2)<C[d]+C[d2]-1e-9){set(d,a1);set(d2,a2);again=true;continue}
+          if(home(d,a1)+home(d2,a2)<C[d]+C[d2]-1e-9&&ordOK(g,d2,B)){set(d,a1);set(d2,a2);again=true;continue}
           for(let b2=B[d2];b2;){const h=low(b2);b2-=BIT[h];if(!daysOf[h].includes(d))continue;
             const x1=add(del(B[d],g),h),x2=add(del(B[d2],h),g);if(!ok(d,x1)||!ok(d2,x2))continue;
-            if(home(d,x1)+home(d2,x2)<C[d]+C[d2]-1e-9){set(d,x1);set(d2,x2);again=true;break}}}}}
+            if(home(d,x1)+home(d2,x2)<C[d]+C[d2]-1e-9&&swapOK(g,h,d,d2,x1,x2)){set(d,x1);set(d2,x2);again=true;break}}}}}
     let cnt=0,mv=0,cost=0;for(let d=0;d<ND;d++){cost+=C[d];for(let b=B[d];b;){const g=low(b);b-=BIT[g];cnt++;mv+=MB(g)}}
     const k=keyOf(cnt,mv);if(k>best.key||(k===best.key&&cost<best.cost-1e-9))best={key:k,cost,Sd:B}}
   const ALL=2**n-1;Sd.fill(0);dc.fill(0);const rootUB=scan(ALL,0,0).ub;
@@ -185,7 +196,7 @@ function run(P){
       if(!U){if(cost<best.cost-1e-9)best={key:best.key,cost,Sd:Float64Array.from(Sd)};return}
       let bf=-1,bo=null,maxInc=0;
       for(let b=U;b;){const j=low(b),bit=BIT[j],o=[];let mi=Infinity;b-=bit;
-        for(const d of daysOf[j]){if(pc(Sd[d])>=cap[d])continue;const R=last(d,Sd[d]+bit);if(R.home===Infinity)continue;
+        for(const d of daysOf[j]){if(pc(Sd[d])>=cap[d]||!ordOK(j,d,Sd))continue;const R=last(d,Sd[d]+bit);if(R.home===Infinity)continue;
           const inc=R.mth-dm[d];if(inc<mi)mi=inc;o.push([d,R.home-dc[d],R,lb+inc])}
         if(!o.length)return;
         if(mi>maxInc)maxInc=mi;if(!bo||o.length<bo.length){bf=j;bo=o}}
@@ -202,7 +213,7 @@ function run(P){
     out.days.push({d,seq:seq.reverse(),cost:R.home-pen-R.hp})}
   for(let f=0;f<n;f++){if(has(chosenMask,f)){out.chosen.push(f);continue}
     let higher=false;   // B[d] % 2**f = the picks on day d ranked above f
-    for(const d of daysOf[f])if(fits(d,B[d]%BIT[f]+BIT[f])){higher=true;break}
+    const hi=B.map(S=>S%BIT[f]);for(const d of daysOf[f])if(ordOK(f,d,hi)&&fits(d,hi[d]+BIT[f])){higher=true;break}
     out.unfit[f]={higher}}   // higher=true: fits next to the higher-ranked picks (so it lost to lower-ranked ones on count)
   out.ms=Date.now()-t0;
   return out}

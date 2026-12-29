@@ -122,6 +122,12 @@ done = true
 notes = "Tell the planner which cinemas and screens you would rather use, as a preference and not a strict rule. Screen choice only works where the cinema publishes screens, so not at Reel or The Light."
 
 [[task]]
+priority = "medium"
+title = "Choose when and in what order you see films"
+done = true
+notes = "A film's Options can now set the times it may start, make it the first or last film of its day, or place it after another film, so sequels are planned in order."
+
+[[task]]
 priority = "low"
 title = "No adverts for event cinema"
 notes = "Cinema websites don't consistently mark event showings, but big series like NT Live, Royal Ballet and Met Opera can be recognised from their titles. Others may be missed."

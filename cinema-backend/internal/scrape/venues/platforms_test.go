@@ -208,3 +208,19 @@ func TestTaposappOptionalPages(t *testing.T) {
 		t.Error("main page 404 should fail")
 	}
 }
+
+func TestMidweek(t *testing.T) { // Ticket Tailor list; the third sample is moved to a pub, so it's left out
+	doc, _ := scrape.Doc(sample(t, "midweek.html"))
+	got, err := midweekParse(doc, d("2026-12-29"), d("2027-02-22"))
+	shows(t, got, err, 2)
+	if s := got[0]; s.Film != "Goodfellas" || s.Start != "2027-01-08T19:30" || s.End != "2027-01-08T22:00" ||
+		s.URL != "https://www.tickettailor.com/events/midweekcinema/2586893?date=2027-01-08" {
+		t.Errorf("first show = %+v", s)
+	}
+	if got[1].Film != "My Night at Maud's" {
+		t.Errorf("second film = %q", got[1].Film)
+	}
+	if got, _ = midweekParse(doc, d("2026-12-29"), d("2027-01-08")); len(got) != 1 {
+		t.Errorf("window to 8 Jan: %d shows, want 1", len(got))
+	}
+}

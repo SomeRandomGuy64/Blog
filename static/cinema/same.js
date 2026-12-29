@@ -50,10 +50,12 @@ const both=(a,b)=>(a.length&&b.length?[...new Set(a.concat(b))]:[]);   // an emp
 const common=(a,b)=>a.filter(x=>b.includes(x));
 // saved picks follow their film; two that land on one film become one, in the higher place, allowing what either allowed
 function remap(picks,D){const out=[],at=new Map();
-  for(const p of picks){const k=keyOf(D,p.k),i=at.get(k);
+  for(let p of picks){if(p.aft){const a=keyOf(D,p.aft);if(a!==p.aft)p={...p,aft:a}}const k=keyOf(D,p.k),i=at.get(k);
     if(i==null){at.set(k,out.length);out.push(k===p.k?p:{...p,k});continue}
     const q=out[i];q.cin=both(q.cin,p.cin);q.st=both(q.st,p.st);q.req=common(q.req,p.req);q.exc=common(q.exc,p.exc);
-    const dd=q.dd&&p.dd?common(q.dd,p.dd):null;q.dd=dd&&dd.length?dd:null}
+    const dd=q.dd&&p.dd?common(q.dd,p.dd):null;q.dd=dd&&dd.length?dd:null;
+    if(q.pos!==p.pos)q.pos='';if(q.sa!==p.sa||q.sb!==p.sb)q.sa=q.sb='';if(q.aft!==p.aft)q.aft=''}
+  for(const p of out)if(p.aft===p.k)p.aft='';
   return out}
 
 // ---------- on the page ----------
