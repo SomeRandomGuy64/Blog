@@ -65,8 +65,8 @@ enableRobotsTXT = true
     pageRef = "/about"
     weight = 20
   [[menu.main]]
-    name = "Higuchi"
-    pageRef = "/higuchi"
+    name = "Kaede"
+    pageRef = "/kaede"
     weight = 22
     # hidden until js/fazon-api.js confirms the owner account
     [menu.main.params]
@@ -75,6 +75,13 @@ enableRobotsTXT = true
     name = "Mana"
     pageRef = "/mana"
     weight = 23
+    # hidden until js/fazon-api.js confirms the owner account
+    [menu.main.params]
+      ownerOnly = true
+  [[menu.main]]
+    name = "Meika"
+    pageRef = "/meika"
+    weight = 24
     # hidden until js/fazon-api.js confirms the owner account
     [menu.main.params]
       ownerOnly = true

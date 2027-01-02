@@ -1,10 +1,10 @@
-// /higuchi/ and /mana/ (layouts/higuchi/section.html): the private zatsudan + members watch lists,
+// /kaede/, /mana/ and /meika/ (layouts/higuchi/section.html): the private zatsudan + members watch lists,
 // one per page; data-list on #hg says which. Everything
 // on the page comes from the API, which only answers for the owner account; ticks are saved to
 // the account, so they follow you between browsers. The counters follow the Show filter.
 // "Edit list" adds a form to add or edit a video and a remove button on each row; the same rows
 // can be changed with SQL on the server (fazond sql, see the backend README).
-// Needs js/fazon-api.js. API, with {list} = higuchi or mana: GET /v1/{list}/videos,
+// Needs js/fazon-api.js. API, with {list} = kaede, mana or meika: GET /v1/{list}/videos,
 // POST /v1/{list}/videos/{id}/watched {watched}, POST /v1/{list}/videos (add),
 // POST /v1/{list}/videos/{id} (edit), DELETE /v1/{list}/videos/{id}.
 (function () {
@@ -12,7 +12,7 @@
   var F = window.Fazon, el = F && F.el, root = document.getElementById("hg");
   if (!F || !root) return;
   var LIST = root.dataset.list, API = "/v1/" + LIST + "/videos";
-  var MENGEN = LIST === "higuchi";   // her members titles are "mengenYYYYMMDD", which the editor can read
+  var MENGEN = LIST === "kaede";   // her members titles are "mengenYYYYMMDD", which the editor can read
 
   function msg() {
     root.textContent = "";
