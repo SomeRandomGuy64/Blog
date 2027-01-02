@@ -512,8 +512,9 @@
       who, prof,
       el("a", { class: "fz-acct-item", href: "/account/notifications/", text: "Notifications" }),
       isStaff(user) ? el("a", { class: "fz-acct-item", href: "/admin/", text: "Admin" }) : null,
-      user.owner ? el("a", { class: "fz-acct-item", href: "/higuchi/", text: "Higuchi list" }) : null,
+      user.owner ? el("a", { class: "fz-acct-item", href: "/kaede/", text: "Kaede list" }) : null,
       user.owner ? el("a", { class: "fz-acct-item", href: "/mana/", text: "Mana list" }) : null,
+      user.owner ? el("a", { class: "fz-acct-item", href: "/meika/", text: "Meika list" }) : null,
       el("button", { type: "button", class: "fz-acct-item", text: "Log out", onclick: function () { logout(); } }));
     acct = { btn: btn, who: who, profile: prof };
     paintAccount(user);
